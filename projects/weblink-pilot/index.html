@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WeblinkPilot — Leonid Yakubov</title>
+<meta name="description" content="URL management platform with analytics, Redis caching and modular architecture.">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body id="top">
+<header class="site-header">
+<div class="shell header-inner">
+<a class="logo" href="/" aria-label="Leonid Yakubov home"><svg class="logo-floppy" aria-hidden="true" viewBox="0 0 24 24"><use href="/assets/tech-icons.svg#floppy"></use></svg>Leonid Yakubov</a>
+<nav class="site-nav" aria-label="Main navigation">
+  <a href="/#about">About</a>
+  <a href="/#skills">Skills</a>
+  <a href="/#experience">Experience</a>
+  <a href="/#education">Education</a>
+  <a href="/#projects">Projects</a>
+  <a href="/#contact">Contact</a>
+</nav>
+</div>
+</header>
+<main class="shell case-study">
+  <header class="case-hero">
+    <a class="text-link" href="/projects/">← Back to projects</a>
+    <h1>WeblinkPilot</h1>
+    <p>A URL shortener with click analytics, Redis caching, and a modular Spring Boot backend.</p>
+    <ul class="case-tags" aria-label="Project technologies and status">
+      <li class="tag">Java</li>
+      <li class="tag">Spring Boot</li>
+      <li class="tag">Vue</li>
+      <li class="tag">PostgreSQL</li>
+      <li class="tag">Redis</li>
+      <li class="tag">Docker</li>
+    </ul>
+  </header>
+  <section class="case-section">
+    <h2>Project Overview</h2>
+    <p>WeblinkPilot lets users create and manage short links and see how those links are used. I built it to explore how a small backend can keep clear module boundaries while still deploying as one service.</p>
+  </section>
+  <section class="case-section">
+    <h2>The Challenge</h2>
+    <p>Redirects are on the critical path. I wanted repeat visits to avoid unnecessary database lookups while keeping recorded clicks and totals consistent.</p>
+  </section>
+  <section class="case-section">
+    <h2>The Solution</h2>
+    <ul>
+      <li>Keep link management, redirects, and analytics in separate modules of one Spring Boot application. Spring Modulith and ArchUnit check the module boundaries.</li>
+      <li>Use Redis for frequently accessed short codes and PostgreSQL as the durable source of truth.</li>
+      <li>Record clicks transactionally. Account emails, enrichment, and cache invalidation can run asynchronously.</li>
+    </ul>
+  </section>
+  <section class="case-section" id="architecture">
+    <h2>Technical Implementation</h2>
+    <div class="case-components">
+      <div class="panel bg-panel"><h3>Frontend</h3><p>Vue interface for creating and managing links and viewing click analytics.</p></div>
+      <div class="panel bg-panel"><h3>Backend</h3><p>Spring Boot with modules for managing links, resolving redirects, and recording clicks.</p></div>
+      <div class="panel bg-panel"><h3>Data</h3><p>PostgreSQL with Flyway migrations and Redis cache-aside lookups.</p></div>
+    </div>
+  </section>
+  <section class="case-section">
+    <h2>Results &amp; Trade-offs</h2>
+    <p>The live demo lets you create a short link, follow it, and inspect the analytics. Keeping the backend in one deployable service simplifies operations. Internal Spring events cover background work at this scale, while broker-backed messaging remains a possible next step.</p>
+    <div class="flex flex-wrap gap-3 case-actions">
+      <a class="button" href="https://weblink-pilot.netlify.app/">Try the live demo</a>
+      <a class="button secondary" href="https://github.com/leoyakubov/weblink-pilot">View on GitHub</a>
+      <a class="button secondary" href="/projects/">← Back to projects</a>
+    </div>
+  </section>
+</main>
+<footer class="site-footer shell">
+  <span>© 2026 Leonid Yakubov</span>
+  <span class="footer-links">
+    <a href="/cv/">CV</a>
+    <a href="/#contact">Contact</a>
+    <a href="#top">Back to top ↑</a>
+  </span>
+</footer>
+<script src="/navigation.js" defer></script>
+</body>
+</html>
