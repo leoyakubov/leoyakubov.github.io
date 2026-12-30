@@ -250,16 +250,19 @@ a:focus-visible {
 .tech-chip {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 7px;
   padding: 3px 8px;
   border-radius: 5px;
   background: color-mix(in srgb, var(--tech-ink) 8%, white);
   color: var(--tech-ink);
-  font-size: 12px;
+  font-size: 15px;
+}
+.tech-chip :is(svg, img) {
+  width: 20px;
+  height: 20px;
+  flex: none;
 }
 .tech-chip svg {
-  width: 15px;
-  height: 15px;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.7;
