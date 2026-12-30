@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Portfolio preferences</title>
+</head>
+<body>
+  <p>Updating your browser preference…</p>
+  <a href="https://leoyakubov-analytics.pages.dev/browser-sync#failed">Continue to dashboard</a>
+  <script>
+  (async()=>{
+    const dashboard='https://leoyakubov-analytics.pages.dev';
+    const code=location.hash.slice(1);
+    history.replaceState(null,'',location.pathname);
+    if(window.top!==window || !/^[a-f0-9-]{36}$/.test(code))return;
+    let result='failed';
+    try{
+      const response=await fetch(dashboard+'/exclude-browser',{
+        method:'POST',body:code,credentials:'omit',redirect:'error',signal:AbortSignal.timeout(6000)
+      });
+      if(response.status===204){
+        localStorage.setItem('portfolio.skip','1');
+        if(localStorage.getItem('portfolio.skip')==='1')result='done';
+        sessionStorage.removeItem('portfolio.visit');
+      }
+    }catch{}
+    location.replace(dashboard+'/browser-sync#'+result);
+  })();
+  </script>
+</body>
+</html>
