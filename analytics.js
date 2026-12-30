@@ -1,5 +1,16 @@
 (() => {
   if (window.location.hostname !== 'leoyakubov.github.io') return;
+  // Capture attribution before cleaning the visible address, even on excluded browsers.
+  const landing = new URL(location.href);
+  const campaignKeys = ['utm_source', 'utm_medium', 'utm_campaign'];
+  const attributed = campaignKeys.every((key) => landing.searchParams.has(key));
+  if (attributed) {
+    const clean = new URL(landing.href);
+    for (const key of campaignKeys) clean.searchParams.delete(key);
+    try {
+      history.replaceState(history.state, '', clean.pathname + clean.search + clean.hash);
+    } catch {}
+  }
   const preference = 'portfolio.skip';
   if (location.hash === '#analytics-preferences') {
     const dialog = document.createElement('dialog');
@@ -39,7 +50,7 @@
     window.dataLayer.push(arguments);
   };
   window.gtag('js', new Date());
-  window.gtag('config', measurementId);
+  window.gtag('config', measurementId, attributed ? { page_location: landing.href } : {});
 
   const tag = document.createElement('script');
   tag.async = true;
@@ -78,7 +89,7 @@
   let record = () => {};
   if (!window.crypto?.randomUUID || !window.IntersectionObserver) return;
   const path = location.pathname.replace(/index\.html$/, '').replace(/\/?$/, '/');
-  const params = new URLSearchParams(location.search);
+  const params = landing.searchParams;
   const readTag = (key) => {
     const v = (params.get('utm_' + key) || '').toLowerCase();
     return /^[a-z0-9][a-z0-9_-]{0,63}$/.test(v) ? v : '';
