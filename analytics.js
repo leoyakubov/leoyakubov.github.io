@@ -65,10 +65,10 @@
   </style>
   <strong>Analytics preferences</strong>
   <p id="pa-state"></p>
-  <p>If you leave without choosing, I count this page once on exit without a visitor ID. Reject all skips this count too.</p>
+  <p>If you leave without choosing, I measure page views, broad location, device, browser, referral category, visible time, scrolling and link clicks anonymously. Reject all skips this too.</p>
   <p>With permission, browser storage and Google Analytics cookies measure visits, location and clicks. A random ID links repeat visits, including those from job applications. Change your choice anytime.</p>
   <div class="more" hidden>
-    <p>I use anonymous counts to measure page popularity. My legitimate interest is understanding which pages get read. Cloudflare processes the network request, including your IP address, to deliver it. Only the UTC date, public page and total are kept, for up to 24 months including recovery. No cookies or browser IDs are used for the count. <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noreferrer">Cloudflare privacy</a> · <a href="https://www.cloudflare.com/cloudflare-customer-dpa/" target="_blank" rel="noreferrer">International transfer safeguards</a>. You can object with Reject all or complain to the <a href="https://www.aepd.es/" target="_blank" rel="noreferrer">Spanish Data Protection Agency</a>.</p>
+    <p>I use anonymous counts to measure page popularity. My legitimate interest is understanding which pages get read. Cloudflare processes the network request, including your IP address, to deliver it. I keep daily page counts and separate site-wide totals for country, continent, device type, browser family, referral category, visible time, scroll depth and link clicks for up to 24 months including recovery. No full URLs, campaign tags or click targets are saved in these totals. No cookies or browser IDs are used for the count. <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noreferrer">Cloudflare privacy</a> · <a href="https://www.cloudflare.com/cloudflare-customer-dpa/" target="_blank" rel="noreferrer">International transfer safeguards</a>. You can object with Reject all or complain to the <a href="https://www.aepd.es/" target="_blank" rel="noreferrer">Spanish Data Protection Agency</a>.</p>
     <label><input type="checkbox">Portfolio analytics · Cloudflare D1</label>
     <p>Stores a random browser ID for up to 180 days. Records page history, active time, scrolling, clicks, device type, campaign tags and approximate city, region and country. Application codes can link visits to a specific job application. No raw IP address is saved in the activity table.</p>
     <label><input type="checkbox">Google Analytics</label>
@@ -175,7 +175,7 @@
     } catch {}
   }
   // Wait until exit so an explicit refusal or a detailed view wins, even after a long read.
-  // Send a public path only. Never send campaign, URL parameters or referrer.
+  // No full URL, campaign tags or link destinations in the exit payload.
   if (!initial && !preferencesPage && !navigator.globalPrivacyControl && navigator.doNotTrack !== '1') {
     const publicPages = [
       '/',
@@ -189,6 +189,54 @@
     ];
     const path = landing.pathname.replace(/index\.html$/, '').replace(/\/?$/, '/');
     let sent = false;
+    let visibleSince = document.hidden ? null : Date.now(),
+      elapsed = 0,
+      depth = 0,
+      clicks = 0;
+    const pending = () => !sent && !answered && !started;
+    function visibility() {
+      if (!pending()) return;
+      const now = Date.now();
+      if (visibleSince !== null) elapsed += Math.max(0, now - visibleSince);
+      visibleSince = document.hidden ? null : now;
+    }
+    function scrollDepth() {
+      if (!pending()) return;
+      const root = document.scrollingElement;
+      if (!root) return;
+      const max = root.scrollHeight - root.clientHeight;
+      if (max > 0) depth = Math.max(depth, Math.min(4, Math.floor((4 * root.scrollTop) / max)));
+    }
+    function linkClick(event) {
+      if (!pending() || event.isTrusted === false || (event.type === 'auxclick' && event.button !== 1))
+        return;
+      if (event.target.closest?.('#pa-choice')) return;
+      if (event.target.closest?.('a[href]')) clicks = Math.min(10, clicks + 1);
+    }
+    function referral() {
+      try {
+        const host = new URL(document.referrer).hostname;
+        const matches = (site) => host === site || host.endsWith('.' + site);
+        if (host === landing.hostname) return 1;
+        if (matches('linkedin.com') || matches('lnkd.in')) return 2;
+        if (matches('github.com')) return 3;
+        if (
+          /(^|\.)google\.([a-z]{2,3}|co\.[a-z]{2})$/.test(host) ||
+          matches('bing.com') ||
+          matches('duckduckgo.com')
+        )
+          return 4;
+        if (matches('djinni.co')) return 5;
+        if (matches('freelancermap.com') || matches('freelancermap.de')) return 6;
+        return 7;
+      } catch {
+        return 0;
+      }
+    }
+    document.addEventListener('visibilitychange', visibility);
+    addEventListener('scroll', scrollDepth, { passive: true });
+    document.addEventListener('click', linkClick, true);
+    document.addEventListener('auxclick', linkClick, true);
     addEventListener('pagehide', () => {
       if (sent || answered || started || !publicPages.includes(path) || read()) return;
       try {
@@ -196,10 +244,13 @@
       } catch {
         return;
       }
+      visibility();
+      scrollDepth();
       sent = true;
+      const seconds = Math.min(1800, 5 * Math.round(elapsed / 5000));
       fetch('https://leoyakubov-analytics.pages.dev/anonymous', {
         method: 'POST',
-        body: path,
+        body: ['v2', path, referral(), seconds, depth, clicks].join('|'),
         keepalive: true,
         credentials: 'omit',
         referrerPolicy: 'no-referrer',
