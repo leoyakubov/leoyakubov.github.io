@@ -24,7 +24,13 @@
       if(response.status===204){
         localStorage.setItem('portfolio.skip','1');
         if(localStorage.getItem('portfolio.skip')==='1')result='done';
+        localStorage.removeItem?.('portfolio.analytics.v1');
         sessionStorage.removeItem('portfolio.visit');
+        for(const name of ['_ga','_ga_2WJP89C8K0']){
+          for(const domain of ['', ';Domain=leoyakubov.github.io']){
+            document.cookie=name+'=;Max-Age=0;Path=/;Secure;SameSite=Lax'+domain;
+          }
+        }
       }
     }catch{}
     location.replace(dashboard+'/browser-sync#'+result);

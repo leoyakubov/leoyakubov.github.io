@@ -12,230 +12,385 @@
     } catch {}
   }
   const preference = 'portfolio.skip';
-  if (location.hash === '#analytics-preferences') {
-    const dialog = document.createElement('dialog');
-    dialog.innerHTML =
-      '<h2>Portfolio analytics</h2><p></p><button type="button"></button> <button type="button">Close</button>';
-    document.body.append(dialog);
-    const [toggle, close] = dialog.querySelectorAll('button');
-    try {
-      const skip = localStorage.getItem(preference) === '1';
-      dialog.querySelector('p').textContent = skip
-        ? 'This browser is excluded.'
-        : 'This browser is included.';
-      toggle.textContent = skip ? 'Include this browser' : 'Exclude this browser';
-      toggle.onclick = () => {
-        localStorage.setItem(preference, skip ? '0' : '1');
-        sessionStorage.removeItem('portfolio.visit');
-        location.replace(location.pathname);
-        location.reload();
-      };
-    } catch {
-      toggle.disabled = true;
-      dialog.querySelector('p').textContent = 'Browser storage is unavailable.';
-    }
-    close.onclick = () => {
-      dialog.close();
-      history.replaceState(null, '', location.pathname);
-    };
-    dialog.showModal();
-    return;
-  }
-  try {
-    if (localStorage.getItem(preference) === '1') return;
-  } catch {}
+  const key = 'portfolio.analytics.v1';
+  const ttl = 180 * 86400000;
   const measurementId = 'G-2WJP89C8K0';
-  window.dataLayer = window.dataLayer || [];
-  window.gtag = function () {
-    window.dataLayer.push(arguments);
-  };
-  window.gtag('js', new Date());
-  window.gtag('config', measurementId, attributed ? { page_location: landing.href } : {});
-
-  const tag = document.createElement('script');
-  tag.async = true;
-  tag.src = 'https://www.googletagmanager.com/gtag/js?id=' + measurementId;
-  document.head.append(tag);
-
-  // Only fixed event names. Never send the email address or document URL.
-  const destinations = new Map([
-    ['github.com/leoyakubov', 'portfolio_github'],
-    ['github.com/leoyakubov/weblink-pilot', 'repo_weblink'],
-    ['github.com/leoyakubov/2-factor-authentication-demo', 'repo_2fa'],
-    ['weblink-pilot.netlify.app', 'demo_weblink'],
-    ['two-factor-authentication-demo-frontend.onrender.com', 'demo_2fa'],
-    ['www.linkedin.com/in/leonid-yakubov', 'portfolio_linkedin'],
-  ]);
-  function track(event) {
-    if (event.type === 'auxclick' && event.button !== 1) return;
-    const link = event.target.closest?.('a[href]');
-    if (!link) return;
-    const url = new URL(link.href, location.href);
-    let action = destinations.get(url.hostname + url.pathname.replace(/\/$/, ''));
-    if (url.protocol === 'mailto:') action = 'portfolio_email';
-    if (
-      url.hostname === 'docs.google.com' &&
-      url.pathname.endsWith('/export') &&
-      url.searchParams.get('format') === 'pdf'
-    )
-      action = 'cv_pdf';
-    if (action) {
-      window.gtag('event', action);
-      record(action);
-    }
-  }
-  document.addEventListener('click', track, true);
-  document.addEventListener('auxclick', track, true);
-  let record = () => {};
-  if (!window.crypto?.randomUUID || !window.IntersectionObserver) return;
-  const path = location.pathname.replace(/index\.html$/, '').replace(/\/?$/, '/');
-  const params = landing.searchParams;
-  const readTag = (key) => {
-    const v = (params.get('utm_' + key) || '').toLowerCase();
-    return /^[a-z0-9][a-z0-9_-]{0,63}$/.test(v) ? v : '';
-  };
-  const ref = () => {
+  const cookieNames = ['_ga', '_ga_2WJP89C8K0'];
+  const preferencesPage = location.hash === '#analytics-preferences';
+  let started = false;
+  function read() {
     try {
-      const host = new URL(document.referrer).hostname;
-      if (host === location.hostname) return 'direct';
-      return (
-        ['github', 'linkedin', 'google', 'djinni', 'freelancermap'].find((x) =>
-          host.split('.').includes(x),
-        ) || 'other'
-      );
-    } catch {
-      return 'direct';
-    }
-  };
-  const store = 'portfolio.visit';
-  let journey;
-  try {
-    journey = JSON.parse(sessionStorage.getItem(store));
-  } catch {}
-  if (!journey || Date.now() - journey.at > 1800000 || readTag('source') || readTag('campaign')) {
-    journey = {
-      visit: crypto.randomUUID(),
-      landing: path,
-      source: readTag('source'),
-      medium: readTag('medium'),
-      campaign: readTag('campaign'),
-      ref: ref(),
-    };
-  }
-  const data = {
-    ...journey,
-    path,
-    id: crypto.randomUUID(),
-    revision: 0,
-    clicks: [],
-    sections: {},
-    seconds: 0,
-    depth: 0,
-    automated: navigator.webdriver === true,
-  };
-  let last = performance.now(),
-    interaction = last,
-    active = 0,
-    focus = document.hasFocus() && !document.hidden,
-    previous = '';
-  const visible = new Map(),
-    times = new Map();
-  function sample() {
-    const now = performance.now();
-    const delta = focus ? Math.max(0, Math.min(now, interaction + 30000) - last) : 0;
-    last = now;
-    if (!focus) return;
-    active += delta;
-    data.seconds = Math.floor(active / 1000);
-    data.depth = Math.max(
-      data.depth,
-      Math.min(
-        100,
-        Math.floor((100 * (scrollY + innerHeight)) / Math.max(1, document.documentElement.scrollHeight)),
-      ),
-    );
-    for (const key of new Set(visible.values())) {
-      const ms = (times.get(key) || 0) + delta;
-      times.set(key, ms);
-      if (ms >= 1000) data.sections[key] = Math.floor(ms / 1000);
-    }
-  }
-  const observer = new IntersectionObserver((entries) => {
-    sample();
-    for (const e of entries) {
-      if (!e.isIntersecting || !e.intersectionRect.height) {
-        visible.delete(e.target);
-        continue;
-      }
-      visible.set(e.target, targets.get(e.target));
-    }
-  });
-  const targets = new Map();
-  function watch(el, name) {
-    if (el && name) {
-      targets.set(el, name);
-      observer.observe(el);
-    }
-  }
-  watch(document.querySelector('.hero-band'), 'hero');
-  document
-    .querySelectorAll('main section')
-    .forEach((el) =>
-      watch(
-        el,
-        el.id ||
-          { Skills: 'skills', Applications: 'projects' }[el.querySelector('h2')?.textContent.trim()],
-      ),
-    );
-  document.querySelectorAll('main a[href^="/projects/"]').forEach((a) => {
-    if (/^\/projects\/[^/]+\/$/.test(a.pathname)) watch(a.closest('article') || a, a.pathname);
-  });
-  function send() {
-    sample();
-    const state = JSON.stringify([data.seconds, data.depth, data.sections, data.clicks]);
-    if (state === previous) return;
-    previous = state;
-    try {
-      if (localStorage.getItem(preference) === '1') return;
-      sessionStorage.setItem(store, JSON.stringify({ ...journey, at: Date.now() }));
+      if (localStorage.getItem(preference) === '1') return { excluded: true };
+      const choice = JSON.parse(localStorage.getItem(key));
+      if (
+        choice &&
+        typeof choice.d1 === 'boolean' &&
+        typeof choice.ga === 'boolean' &&
+        choice.until > Date.now() &&
+        choice.until <= Date.now() + ttl &&
+        (!choice.d1 || /^[a-f0-9-]{36}$/.test(choice.id))
+      )
+        return choice;
     } catch {}
-    data.revision++;
-    fetch('https://leoyakubov-analytics.pages.dev/collect', {
-      method: 'POST',
-      body: JSON.stringify(data),
-      keepalive: true,
-      credentials: 'omit',
-      referrerPolicy: 'no-referrer',
-    }).catch(() => {
-      previous = '';
-    });
+    return null;
   }
-  record = (action) => {
-    if (data.clicks.length < 60) data.clicks.push(action);
-    send();
+  function clearGoogle() {
+    window['ga-disable-' + measurementId] = true;
+    for (const name of cookieNames) {
+      for (const domain of ['', ';Domain=leoyakubov.github.io']) {
+        try {
+          document.cookie = name + '=;Max-Age=0;Path=/;Secure;SameSite=Lax' + domain;
+        } catch {}
+      }
+    }
+  }
+  const panel = document.createElement('aside');
+  panel.setAttribute('aria-label', 'Analytics preferences');
+  panel.id = 'pa-choice';
+  panel.innerHTML = `<style>
+  #pa-choice{position:fixed;inset:auto 12px 14px;z-index:2147483646;box-sizing:border-box;max-width:760px;margin:auto;background:#fffefa;color:#24241f;border:1px solid #cbc8bb;border-radius:16px;box-shadow:0 8px 48px #17243333;padding:18px 20px;font:15px/1.45 system-ui;text-align:left;max-height:78vh;overflow:auto}
+  #pa-choice button[hidden],#pa-choice[hidden]{display:none}
+  #pa-choice strong{font-size:18px;letter-spacing:-.02em}
+  #pa-choice p{color:#4a4a44;font:inherit;margin:6px 0 12px}
+  #pa-choice label{display:flex;align-items:center;gap:9px;margin:12px 0;font-weight:600}
+  #pa-choice input{width:19px;height:19px;accent-color:#315fa7}
+  #pa-choice a{color:#315fa7;text-decoration:underline}
+  #pa-choice .options{display:flex;gap:8px;flex-wrap:wrap}
+  #pa-choice button{display:inline-flex;justify-content:center;align-items:center;cursor:pointer;border-radius:8px;min-height:42px;padding:8px 14px;font:600 14px system-ui;background:#315fa7;color:white;border:1px solid #315fa7;flex:1 1 auto}
+  #pa-choice button.secondary{color:#315fa7;background:transparent;border-color:#b5c4df}
+  #pa-settings{font:inherit;cursor:pointer;background:none;color:inherit;text-decoration:underline;text-underline-offset:3px;border:0;padding:4px}
+  @media(max-width:490px){#pa-choice{padding:14px;font-size:14px}#pa-choice .secondary{flex-basis:100%}}
+  @media print{#pa-choice,#pa-settings{display:none!important}}
+  </style>
+  <strong>Analytics preferences</strong>
+  <p id="pa-state"></p>
+  <p>With your permission, I use browser storage and Google Analytics cookies to measure visits, approximate location and clicks. A random ID links return visits, including visits from application links. You can change your choice at any time.</p>
+  <div class="more" hidden>
+    <label><input type="checkbox">Portfolio analytics · Cloudflare D1</label>
+    <p>Stores a random browser ID for up to 180 days. Records page history, active time, scrolling, clicks, device type, campaign tags and approximate city, region and country. Application codes can link visits to a specific job application. No raw IP address is saved in the activity table.</p>
+    <label><input type="checkbox">Google Analytics</label>
+    <p>Google processes device, page, campaign, location and interaction data with its own identifiers. <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noreferrer">Google privacy information</a></p>
+    <p>By default, I review D1 records manually with no fixed deletion date. A shorter policy may remove browser IDs, cities and regions earlier. Google applies its own retention settings. Your choice lasts 180 days. Withdrawing stops future collection and removes local analytics identifiers. Existing reports and backups are not erased by withdrawal. For access or deletion, contact <a href="mailto:leo.yakubov@gmail.com">Leonid Yakubov</a>.</p>
+  </div>
+  <div class="options"><button type="button">Accept all</button><button type="button">Reject all</button><button type="button" class="secondary">Customize</button><button class="secondary" type="button" hidden>Close</button></div>`;
+  panel.hidden = true;
+  document.body.append(panel);
+  const [accept, reject, customize, close] = panel.querySelectorAll('button');
+  const [own, google] = panel.querySelectorAll('input');
+  const more = panel.querySelector('.more');
+  const state = panel.querySelector('#pa-state');
+  const settings = document.createElement('button');
+  settings.id = 'pa-settings';
+  settings.type = 'button';
+  settings.textContent = 'Analytics settings';
+  (document.querySelector('.footer-links') || document.querySelector('footer') || document.body).append(
+    settings,
+  );
+  function show(expanded) {
+    const current = read();
+    panel.hidden = false;
+    more.hidden = !expanded;
+    close.hidden = !expanded;
+    own.checked = !!current?.d1;
+    google.checked = !!current?.ga;
+    state.textContent = current?.excluded
+      ? 'This browser is excluded.'
+      : current?.d1 || current?.ga
+        ? 'Analytics enabled for your selection.'
+        : 'Optional analytics is off.';
+    customize.textContent = expanded ? 'Save choices' : 'Customize';
+    if (expanded) {
+      panel.scrollTop = 0;
+      own.focus({ preventScroll: true });
+    }
+  }
+  settings.onclick = () => show(true);
+  close.onclick = () => {
+    panel.hidden = true;
+    settings.focus();
   };
-  for (const type of ['scroll', 'keydown', 'pointerdown', 'pointermove', 'touchstart'])
-    addEventListener(
-      type,
-      () => {
-        sample();
-        interaction = last;
-      },
-      { passive: true },
-    );
-  function change() {
-    sample();
-    focus = document.hasFocus() && !document.hidden;
-    if (focus) interaction = last;
-    else send();
-  }
-  document.addEventListener('visibilitychange', change);
-  addEventListener('focus', change);
-  addEventListener('blur', change);
-  addEventListener('pagehide', send);
-  addEventListener('storage', (e) => {
-    if (e.key === preference) location.reload();
+  addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !panel.hidden) {
+      panel.hidden = true;
+      settings.focus();
+    }
   });
-  send();
-  setInterval(send, 30000);
+  addEventListener('hashchange', () => {
+    if (location.hash === '#analytics-preferences') show(true);
+  });
+  function save(d1, ga) {
+    const old = read();
+    let choice;
+    try {
+      choice = { d1, ga, until: Date.now() + ttl, id: d1 ? old?.id || crypto.randomUUID() : null };
+      if (old?.until && ((old.d1 && d1) || (old.ga && ga))) choice.until = old.until;
+      localStorage.setItem(key, JSON.stringify(choice));
+      localStorage.removeItem(preference);
+      if (!read()) throw Error();
+    } catch {
+      state.textContent = 'Browser storage is unavailable. Analytics stays off.';
+      if (!d1 && !ga) panel.hidden = true;
+      return;
+    }
+    panel.hidden = true;
+    if (!ga) clearGoogle();
+    if (!d1 || !old?.d1) {
+      try {
+        sessionStorage.removeItem('portfolio.visit');
+      } catch {}
+    }
+    if (preferencesPage) {
+      history.replaceState(null, '', location.pathname);
+      return;
+    }
+    if (started) {
+      if (old?.ga !== ga || old?.d1 !== d1) location.reload();
+      return;
+    }
+    start(choice);
+  }
+  accept.onclick = () => save(true, true);
+  reject.onclick = () => save(false, false);
+  customize.onclick = () => (more.hidden ? show(true) : save(own.checked, google.checked));
+  function reset() {
+    if (!read()?.ga) clearGoogle();
+    try {
+      sessionStorage.removeItem('portfolio.visit');
+    } catch {}
+    location.reload();
+  }
+  addEventListener('storage', (event) => {
+    if (!event.key || [key, preference].includes(event.key)) reset();
+  });
+  const initial = read();
+  if (!initial?.ga) clearGoogle();
+  if (!initial?.d1) {
+    try {
+      sessionStorage.removeItem('portfolio.visit');
+      if (!initial || initial.excluded) localStorage.removeItem(key);
+    } catch {}
+  }
+  if (preferencesPage || !initial) show(preferencesPage);
+  else start(initial);
+  function start(choice) {
+    if (started || (!choice.d1 && !choice.ga)) return;
+    started = true;
+    const consentActive = () => {
+      const v = read();
+      return v && v.d1 === choice.d1 && v.ga === choice.ga && v.id === choice.id;
+    };
+    const expire = () => {
+      if (!consentActive()) return reset();
+      setTimeout(expire, Math.min(86400000, Math.max(1, read().until - Date.now())));
+    };
+    expire();
+    addEventListener('pageshow', () => {
+      if (!consentActive()) reset();
+    });
+    if (choice.ga) {
+      window['ga-disable-' + measurementId] = false;
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = function () {
+        window.dataLayer.push(arguments);
+      };
+      window.gtag('js', new Date());
+      const page = new URL(landing.pathname, landing.origin);
+      if (attributed)
+        for (const k of campaignKeys) page.searchParams.set(k, landing.searchParams.get(k));
+      window.gtag('config', measurementId, {
+        page_location: page.href,
+        cookie_expires: Math.floor((choice.until - Date.now()) / 1000),
+        cookie_update: false,
+        allow_google_signals: false,
+        allow_ad_personalization_signals: false,
+      });
+      const tag = document.createElement('script');
+      tag.async = true;
+      tag.src = 'https://www.googletagmanager.com/gtag/js?id=' + measurementId;
+      document.head.append(tag);
+    }
+    // Only fixed event names. Never send the email address or document URL.
+    const destinations = new Map([
+      ['github.com/leoyakubov', 'portfolio_github'],
+      ['github.com/leoyakubov/weblink-pilot', 'repo_weblink'],
+      ['github.com/leoyakubov/2-factor-authentication-demo', 'repo_2fa'],
+      ['weblink-pilot.netlify.app', 'demo_weblink'],
+      ['two-factor-authentication-demo-frontend.onrender.com', 'demo_2fa'],
+      ['www.linkedin.com/in/leonid-yakubov', 'portfolio_linkedin'],
+    ]);
+    function track(event) {
+      if (event.type === 'auxclick' && event.button !== 1) return;
+      const link = event.target.closest?.('a[href]');
+      if (!link) return;
+      const url = new URL(link.href, location.href);
+      let action = destinations.get(url.hostname + url.pathname.replace(/\/$/, ''));
+      if (url.protocol === 'mailto:') action = 'portfolio_email';
+      if (
+        url.hostname === 'docs.google.com' &&
+        url.pathname.endsWith('/export') &&
+        url.searchParams.get('format') === 'pdf'
+      )
+        action = 'cv_pdf';
+      if (action) {
+        if (!consentActive()) return;
+        if (choice.ga) window.gtag('event', action);
+        record(action);
+      }
+    }
+    document.addEventListener('click', track, true);
+    document.addEventListener('auxclick', track, true);
+    let record = () => {};
+    if (!choice.d1 || !window.crypto?.randomUUID || !window.IntersectionObserver) return;
+    const path = location.pathname.replace(/index\.html$/, '').replace(/\/?$/, '/');
+    const params = landing.searchParams;
+    const readTag = (key) => {
+      const v = (params.get('utm_' + key) || '').toLowerCase();
+      return /^[a-z0-9][a-z0-9_-]{0,63}$/.test(v) ? v : '';
+    };
+    const ref = () => {
+      try {
+        const host = new URL(document.referrer).hostname;
+        if (host === location.hostname) return 'direct';
+        return (
+          ['github', 'linkedin', 'google', 'djinni', 'freelancermap'].find((x) =>
+            host.split('.').includes(x),
+          ) || 'other'
+        );
+      } catch {
+        return 'direct';
+      }
+    };
+    const store = 'portfolio.visit';
+    let journey;
+    try {
+      journey = JSON.parse(sessionStorage.getItem(store));
+    } catch {}
+    if (!journey || Date.now() - journey.at > 1800000 || readTag('source') || readTag('campaign')) {
+      journey = {
+        visit: crypto.randomUUID(),
+        landing: path,
+        source: readTag('source'),
+        medium: readTag('medium'),
+        campaign: readTag('campaign'),
+        ref: ref(),
+      };
+    }
+    const data = {
+      ...journey,
+      consent: 1,
+      visitor: choice.id,
+      path,
+      id: crypto.randomUUID(),
+      revision: 0,
+      clicks: [],
+      sections: {},
+      seconds: 0,
+      depth: 0,
+      automated: navigator.webdriver === true,
+    };
+    let last = performance.now(),
+      interaction = last,
+      active = 0,
+      focus = document.hasFocus() && !document.hidden,
+      previous = '';
+    const visible = new Map(),
+      times = new Map();
+    function sample() {
+      const now = performance.now();
+      const delta = focus ? Math.max(0, Math.min(now, interaction + 30000) - last) : 0;
+      last = now;
+      if (!focus) return;
+      active += delta;
+      data.seconds = Math.floor(active / 1000);
+      data.depth = Math.max(
+        data.depth,
+        Math.min(
+          100,
+          Math.floor(
+            (100 * (scrollY + innerHeight)) / Math.max(1, document.documentElement.scrollHeight),
+          ),
+        ),
+      );
+      for (const key of new Set(visible.values())) {
+        const ms = (times.get(key) || 0) + delta;
+        times.set(key, ms);
+        if (ms >= 1000) data.sections[key] = Math.floor(ms / 1000);
+      }
+    }
+    const observer = new IntersectionObserver((entries) => {
+      sample();
+      for (const e of entries) {
+        if (!e.isIntersecting || !e.intersectionRect.height) {
+          visible.delete(e.target);
+          continue;
+        }
+        visible.set(e.target, targets.get(e.target));
+      }
+    });
+    const targets = new Map();
+    function watch(el, name) {
+      if (el && name) {
+        targets.set(el, name);
+        observer.observe(el);
+      }
+    }
+    watch(document.querySelector('.hero-band'), 'hero');
+    document
+      .querySelectorAll('main section')
+      .forEach((el) =>
+        watch(
+          el,
+          el.id ||
+            { Skills: 'skills', Applications: 'projects' }[el.querySelector('h2')?.textContent.trim()],
+        ),
+      );
+    document.querySelectorAll('main a[href^="/projects/"]').forEach((a) => {
+      if (/^\/projects\/[^/]+\/$/.test(a.pathname)) watch(a.closest('article') || a, a.pathname);
+    });
+    function send() {
+      sample();
+      const state = JSON.stringify([data.seconds, data.depth, data.sections, data.clicks]);
+      if (state === previous) return;
+      previous = state;
+      if (!consentActive()) return;
+      try {
+        sessionStorage.setItem(store, JSON.stringify({ ...journey, at: Date.now() }));
+      } catch {}
+      data.revision++;
+      fetch('https://leoyakubov-analytics.pages.dev/collect', {
+        method: 'POST',
+        body: JSON.stringify(data),
+        keepalive: true,
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
+      }).catch(() => {
+        previous = '';
+      });
+    }
+    record = (action) => {
+      if (data.clicks.length < 60) data.clicks.push(action);
+      send();
+    };
+    for (const type of ['scroll', 'keydown', 'pointerdown', 'pointermove', 'touchstart'])
+      addEventListener(
+        type,
+        () => {
+          sample();
+          interaction = last;
+        },
+        { passive: true },
+      );
+    function change() {
+      sample();
+      focus = document.hasFocus() && !document.hidden;
+      if (focus) interaction = last;
+      else send();
+    }
+    document.addEventListener('visibilitychange', change);
+    addEventListener('focus', change);
+    addEventListener('blur', change);
+    addEventListener('pagehide', send);
+    send();
+    setInterval(send, 30000);
+  }
 })();
