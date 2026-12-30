@@ -18,6 +18,7 @@
   const cookieNames = ['_ga', '_ga_2WJP89C8K0'];
   const preferencesPage = location.hash === '#analytics-preferences';
   let started = false;
+  let answered = false;
   function read() {
     try {
       if (localStorage.getItem(preference) === '1') return { excluded: true };
@@ -64,8 +65,10 @@
   </style>
   <strong>Analytics preferences</strong>
   <p id="pa-state"></p>
-  <p>With your permission, I use browser storage and Google Analytics cookies to measure visits, approximate location and clicks. A random ID links return visits, including visits from application links. You can change your choice at any time.</p>
+  <p>If you leave without choosing, I count this page once on exit without a visitor ID. Reject all skips this count too.</p>
+  <p>With permission, browser storage and Google Analytics cookies measure visits, location and clicks. A random ID links repeat visits, including those from job applications. Change your choice anytime.</p>
   <div class="more" hidden>
+    <p>I use anonymous counts to measure page popularity. My legitimate interest is understanding which pages get read. Cloudflare processes the network request, including your IP address, to deliver it. Only the UTC date, public page and total are kept, for up to 24 months including recovery. No cookies or browser IDs are used for the count. <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noreferrer">Cloudflare privacy</a> · <a href="https://www.cloudflare.com/cloudflare-customer-dpa/" target="_blank" rel="noreferrer">International transfer safeguards</a>. You can object with Reject all or complain to the <a href="https://www.aepd.es/" target="_blank" rel="noreferrer">Spanish Data Protection Agency</a>.</p>
     <label><input type="checkbox">Portfolio analytics · Cloudflare D1</label>
     <p>Stores a random browser ID for up to 180 days. Records page history, active time, scrolling, clicks, device type, campaign tags and approximate city, region and country. Application codes can link visits to a specific job application. No raw IP address is saved in the activity table.</p>
     <label><input type="checkbox">Google Analytics</label>
@@ -97,7 +100,7 @@
       ? 'This browser is excluded.'
       : current?.d1 || current?.ga
         ? 'Analytics enabled for your selection.'
-        : 'Optional analytics is off.';
+        : 'Detailed analytics is off.';
     customize.textContent = expanded ? 'Save choices' : 'Customize';
     if (expanded) {
       panel.scrollTop = 0;
@@ -119,6 +122,7 @@
     if (location.hash === '#analytics-preferences') show(true);
   });
   function save(d1, ga) {
+    answered = true;
     const old = read();
     let choice;
     try {
@@ -169,6 +173,39 @@
       sessionStorage.removeItem('portfolio.visit');
       if (!initial || initial.excluded) localStorage.removeItem(key);
     } catch {}
+  }
+  // Wait until exit so an explicit refusal or a detailed view wins, even after a long read.
+  // Send a public path only. Never send campaign, URL parameters or referrer.
+  if (!initial && !preferencesPage && !navigator.globalPrivacyControl && navigator.doNotTrack !== '1') {
+    const publicPages = [
+      '/',
+      '/cv/',
+      '/projects/',
+      '/projects/system-notes/',
+      '/projects/lafore/',
+      '/projects/weblink-pilot/',
+      '/projects/two-factor-auth/',
+      '/projects/event-ticketing/',
+    ];
+    const path = landing.pathname.replace(/index\.html$/, '').replace(/\/?$/, '/');
+    let sent = false;
+    addEventListener('pagehide', () => {
+      if (sent || answered || started || !publicPages.includes(path) || read()) return;
+      try {
+        if (localStorage.getItem(preference) === '1' || localStorage.getItem(key)) return;
+      } catch {
+        return;
+      }
+      sent = true;
+      fetch('https://leoyakubov-analytics.pages.dev/anonymous', {
+        method: 'POST',
+        body: path,
+        keepalive: true,
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
+        redirect: 'error',
+      }).catch(() => {});
+    });
   }
   if (preferencesPage || !initial) show(preferencesPage);
   else start(initial);
