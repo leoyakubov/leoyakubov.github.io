@@ -68,10 +68,10 @@
   </style>
   <strong>Analytics preferences</strong>
   <p id="pa-state"></p>
-  <p>If you leave without choosing, I measure page views, broad location, device, browser, referral category, visible time, scrolling and link clicks anonymously. Reject all skips this too.</p>
+  <p>If you leave without choosing, I measure page views, broad location, device, browser, referral category, visible time, scrolling and link clicks anonymously. Reject all skips this too. We separately count banner outcomes, including refusals and exits without a choice.</p>
   <p>With permission, browser storage and Google Analytics cookies measure visits, location and clicks. A random ID links repeat visits, including those from job applications. Change your choice anytime.</p>
   <div class="more" hidden>
-    <p>I use anonymous counts to measure page popularity. My legitimate interest is understanding which pages get read. Cloudflare processes the network request, including your IP address, to deliver it. I keep daily page counts and separate site-wide totals for country, continent, device type, browser family, referral category, visible time, scroll depth and link clicks for up to 24 months including recovery. No full URLs, campaign tags or click targets are saved in these totals. No cookies or browser IDs are used for the count. <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noreferrer">Cloudflare privacy</a> · <a href="https://www.cloudflare.com/cloudflare-customer-dpa/" target="_blank" rel="noreferrer">International transfer safeguards</a>. You can object with Reject all or complain to the <a href="https://www.aepd.es/" target="_blank" rel="noreferrer">Spanish Data Protection Agency</a>.</p>
+    <p>I count the banner result with a separate request containing only the outcome, without cookies or the page address. I use anonymous counts to measure page popularity. My legitimate interest is understanding which pages get read. Cloudflare processes the network request, including your IP address, to deliver it. I keep daily page counts and separate site-wide totals for country, continent, device type, browser family, referral category, visible time, scroll depth and link clicks for up to 24 months including recovery. No full URLs, campaign tags or click targets are saved in these totals. No cookies or browser IDs are used for the count. <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noreferrer">Cloudflare privacy</a> · <a href="https://www.cloudflare.com/cloudflare-customer-dpa/" target="_blank" rel="noreferrer">International transfer safeguards</a>. You can object with Reject all or complain to the <a href="https://www.aepd.es/" target="_blank" rel="noreferrer">Spanish Data Protection Agency</a>.</p>
     <label><input type="checkbox">Portfolio analytics · Cloudflare D1</label>
     <p>Stores a random browser ID for up to 180 days. Records page history, active time, scrolling, clicks, device type, campaign tags and approximate city, region and country. Application codes can link visits to a specific job application. No raw IP address is saved in the activity table.</p>
     <label><input type="checkbox">Google Analytics</label>
@@ -125,6 +125,7 @@
     if (location.hash === '#analytics-preferences') show(true);
   });
   function save(d1, ga) {
+    recordOutcome(d1 && ga ? 'accept' : d1 || ga ? 'partial' : 'reject');
     answered = true;
     const old = read();
     let choice;
@@ -177,6 +178,7 @@
       if (!initial || initial.excluded) localStorage.removeItem(key);
     } catch {}
   }
+  let recordOutcome = () => {};
   // Wait until exit so an explicit refusal or a detailed view wins, even after a long read.
   // No full URL, campaign tags or link destinations in the exit payload.
   if (
@@ -202,9 +204,23 @@
       elapsed = 0,
       depth = 0,
       clicks = 0;
+    let shown = !document.hidden;
+    let counted = false;
+    recordOutcome = (outcome) => {
+      if (!shown || counted || !publicPages.includes(path) || navigator.webdriver) return;
+      counted = true;
+      try {
+        if (read() || localStorage.getItem(preference)==='1' || localStorage.getItem(key)) return;
+        fetch('https://leoyakubov-analytics.pages.dev/banner', {
+          method:'POST', body:outcome, credentials:'omit', referrerPolicy:'no-referrer',
+          keepalive:true, redirect:'error'
+        }).catch(()=>{});
+      } catch {}
+    };
     const pending = () => !sent && !answered && !started;
     function visibility() {
       if (!pending()) return;
+      if (!document.hidden && !panel.hidden) shown = true;
       const now = Date.now();
       if (visibleSince !== null) elapsed += Math.max(0, now - visibleSince);
       visibleSince = document.hidden ? null : now;
@@ -253,6 +269,7 @@
       } catch {
         return;
       }
+      recordOutcome('ignore');
       visibility();
       scrollDepth();
       sent = true;
