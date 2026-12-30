@@ -52,36 +52,46 @@
   panel.setAttribute('aria-label', 'Analytics preferences');
   panel.id = 'pa-choice';
   panel.innerHTML = `<style>
-  #pa-choice{position:fixed;inset:auto 12px 14px;z-index:2147483646;box-sizing:border-box;max-width:760px;margin:auto;background:#fffefa;color:#24241f;border:1px solid #cbc8bb;border-radius:16px;box-shadow:0 8px 48px #17243333;padding:18px 20px;font:15px/1.45 system-ui;text-align:left;max-height:78vh;overflow:auto}
-  #pa-choice button[hidden],#pa-choice[hidden]{display:none}
-  #pa-choice strong{font-size:18px;letter-spacing:-.02em}
-  #pa-choice p{color:#4a4a44;font:inherit;margin:6px 0 12px}
-  #pa-choice label{display:flex;align-items:center;gap:9px;margin:12px 0;font-weight:600}
-  #pa-choice input{width:19px;height:19px;accent-color:#315fa7}
-  #pa-choice a{color:#315fa7;text-decoration:underline}
-  #pa-choice .options{display:flex;gap:8px;flex-wrap:wrap}
-  #pa-choice button{display:inline-flex;justify-content:center;align-items:center;cursor:pointer;border-radius:8px;min-height:42px;padding:8px 14px;font:600 14px system-ui;background:#315fa7;color:white;border:1px solid #315fa7;flex:1 1 auto}
-  #pa-choice button.secondary{color:#315fa7;background:transparent;border-color:#b5c4df}
+  #pa-choice{position:fixed;inset:auto 16px 16px auto;z-index:2147483646;box-sizing:border-box;width:min(440px,calc(100% - 32px));background:#fffdf6;color:#163e32;border:1px solid #d8decf;border-radius:20px;box-shadow:0 8px 40px #122d2630;padding:20px;font:14px/1.45 system-ui;text-align:left;max-height:80vh;max-height:80dvh;overflow:auto}
+  #pa-choice button[hidden],#pa-choice[hidden],#pa-choice .more[hidden]{display:none}
+  #pa-choice strong{font:600 22px Georgia,serif;color:#163e32}
+  #pa-choice p{color:inherit;font:inherit;margin:8px 0}
+  #pa-choice label{display:flex;align-items:center;gap:9px;margin:14px 0 6px;font-weight:600}
+  #pa-choice input{width:19px;height:19px;accent-color:#163e32}
+  #pa-choice a{color:#164d40;text-decoration:underline}
+  #pa-choice .options{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+  #pa-choice button{display:inline-flex;justify-content:center;align-items:center;cursor:pointer;border-radius:12px;min-height:44px;padding:8px 10px;font:600 14px system-ui;background:#163e32;color:white;border:1px solid #163e32;flex:1 1 auto}
+  #pa-choice button.secondary{color:#163e32;background:#f3f6ef;border-color:#859c90}
+  #pa-choice button.secondary:hover{background:#e4ede1}
+  #pa-choice button:focus-visible{outline:3px solid #986017;outline-offset:2px}
+  #pa-choice .options button:last-child{flex-basis:100%}
   #pa-settings{font:inherit;cursor:pointer;background:none;color:inherit;text-decoration:underline;text-underline-offset:3px;border:0;padding:4px}
-  @media(max-width:490px){#pa-choice{padding:14px;font-size:14px}#pa-choice .secondary{flex-basis:100%}}
+  @media(max-width:420px){#pa-choice .options{gap:4px}#pa-choice button{padding-inline:4px;font-size:13px}}
+  @media(max-width:355px){#pa-choice .options{flex-direction:column}}
   @media print{#pa-choice,#pa-settings{display:none!important}}
   </style>
-  <strong>Analytics preferences</strong>
-  <p id="pa-state"></p>
-  <p>If you leave without choosing, I measure page views, broad location, device, browser, referral category, visible time, scrolling and link clicks anonymously. Reject all skips this too. We separately count banner outcomes, including refusals and exits without a choice.</p>
-  <p>With permission, browser storage and Google Analytics cookies measure visits, location and clicks. A random ID links repeat visits, including those from job applications. Change your choice anytime.</p>
+  <strong><span aria-hidden="true">🍪</span> Cookies</strong>
+  <p>We use cookies to understand how visitors use this site and to make it better. You can accept them or customize your preferences.</p>
+  <p id="pa-state" hidden></p>
   <div class="more" hidden>
-    <p>I count the banner result with a separate request containing only the outcome, without cookies or the page address. I use anonymous counts to measure page popularity. My legitimate interest is understanding which pages get read. Cloudflare processes the network request, including your IP address, to deliver it. I keep daily page counts and separate site-wide totals for country, continent, device type, browser family, referral category, visible time, scroll depth and link clicks for up to 24 months including recovery. No full URLs, campaign tags or click targets are saved in these totals. No cookies or browser IDs are used for the count. <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noreferrer">Cloudflare privacy</a> · <a href="https://www.cloudflare.com/cloudflare-customer-dpa/" target="_blank" rel="noreferrer">International transfer safeguards</a>. You can object with Reject all or complain to the <a href="https://www.aepd.es/" target="_blank" rel="noreferrer">Spanish Data Protection Agency</a>.</p>
+    <p>If you leave without choosing, I measure page views, broad location, device, browser, referral category, visible time, scrolling and link clicks anonymously. Selecting Reject skips this too. We separately count banner outcomes, including refusals and exits without a choice.</p>
+    <p>With permission, browser storage and Google Analytics cookies measure visits, location and clicks. A random ID links repeat visits, including those from job applications. Change your choice anytime.</p>
+    <p>I count the banner result with a separate request containing only the outcome, without cookies or the page address. I use anonymous counts to measure page popularity. My legitimate interest is understanding which pages get read. Cloudflare processes the network request, including your IP address, to deliver it. I keep daily page counts and separate site-wide totals for country, continent, device type, browser family, referral category, visible time, scroll depth and link clicks for up to 24 months including recovery. No full URLs, campaign tags or click targets are saved in these totals. No cookies or browser IDs are used for the count. <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noreferrer">Cloudflare privacy</a> · <a href="https://www.cloudflare.com/cloudflare-customer-dpa/" target="_blank" rel="noreferrer">International transfer safeguards</a>. You can object by selecting Reject or complain to the <a href="https://www.aepd.es/" target="_blank" rel="noreferrer">Spanish Data Protection Agency</a>.</p>
     <label><input type="checkbox">Portfolio analytics · Cloudflare D1</label>
     <p>Stores a random browser ID for up to 180 days. Records page history, active time, scrolling, clicks, device type, campaign tags and approximate city, region and country. Application codes can link visits to a specific job application. No raw IP address is saved in the activity table.</p>
     <label><input type="checkbox">Google Analytics</label>
     <p>Google processes device, page, campaign, location and interaction data with its own identifiers. <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noreferrer">Google privacy information</a></p>
     <p>By default, I review D1 records manually with no fixed deletion date. A shorter policy may remove browser IDs, cities and regions earlier. Google applies its own retention settings. Your choice lasts 180 days. Withdrawing stops future collection and removes local analytics identifiers. Existing reports and backups are not erased by withdrawal. For access or deletion, contact <a href="mailto:leo.yakubov@gmail.com">Leonid Yakubov</a>.</p>
   </div>
-  <div class="options"><button type="button">Accept all</button><button type="button">Reject all</button><button type="button" class="secondary">Customize</button><button class="secondary" type="button" hidden>Close</button></div>`;
+  <div class="options">
+    <button type="button">Accept</button>
+    <button type="button" class="secondary">Customize</button>
+    <button type="button" class="secondary">Reject</button>
+    <button type="button" class="secondary" hidden>Close</button>
+  </div>`;
   panel.hidden = true;
   document.body.append(panel);
-  const [accept, reject, customize, close] = panel.querySelectorAll('button');
+  const [accept, customize, reject, close] = panel.querySelectorAll('button');
   const [own, google] = panel.querySelectorAll('input');
   const more = panel.querySelector('.more');
   const state = panel.querySelector('#pa-state');
@@ -99,6 +109,7 @@
     close.hidden = !expanded;
     own.checked = !!current?.d1;
     google.checked = !!current?.ga;
+    state.hidden = !expanded;
     state.textContent = current?.excluded
       ? 'This browser is excluded.'
       : current?.d1 || current?.ga
@@ -136,6 +147,7 @@
       localStorage.removeItem(preference);
       if (!read()) throw Error();
     } catch {
+      state.hidden = false;
       state.textContent = 'Browser storage is unavailable. Analytics stays off.';
       if (!d1 && !ga) panel.hidden = true;
       return;
