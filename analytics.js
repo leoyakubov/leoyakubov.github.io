@@ -2,6 +2,9 @@
   if (window.location.hostname !== 'leoyakubov.github.io') return;
   // Capture attribution before cleaning the visible address, even on excluded browsers.
   const landing = new URL(location.href);
+  const testPage =
+    landing.searchParams.get('ga_check') === '1' ||
+    landing.searchParams.get('utm_source')?.toLowerCase() === 'stats-check';
   const campaignKeys = ['utm_source', 'utm_medium', 'utm_campaign'];
   const attributed = campaignKeys.every((key) => landing.searchParams.has(key));
   if (attributed) {
@@ -176,7 +179,13 @@
   }
   // Wait until exit so an explicit refusal or a detailed view wins, even after a long read.
   // No full URL, campaign tags or link destinations in the exit payload.
-  if (!initial && !preferencesPage && !navigator.globalPrivacyControl && navigator.doNotTrack !== '1') {
+  if (
+    !testPage &&
+    !initial &&
+    !preferencesPage &&
+    !navigator.globalPrivacyControl &&
+    navigator.doNotTrack !== '1'
+  ) {
     const publicPages = [
       '/',
       '/cv/',
@@ -275,7 +284,7 @@
     addEventListener('pageshow', () => {
       if (!consentActive()) reset();
     });
-    if (choice.ga) {
+    if (choice.ga && !testPage) {
       window['ga-disable-' + measurementId] = false;
       window.dataLayer = window.dataLayer || [];
       window.gtag = function () {
@@ -321,7 +330,7 @@
         action = 'cv_pdf';
       if (action) {
         if (!consentActive()) return;
-        if (choice.ga) window.gtag('event', action);
+        if (choice.ga && !testPage) window.gtag('event', action);
         record(action);
       }
     }
@@ -363,10 +372,19 @@
         ref: ref(),
       };
     }
+    if (testPage)
+      journey = {
+        visit: crypto.randomUUID(),
+        landing: path,
+        source: 'stats-check',
+        medium: 'test',
+        campaign: 'control',
+        ref: 'direct',
+      };
     const data = {
       ...journey,
       consent: 1,
-      visitor: choice.id,
+      visitor: testPage ? crypto.randomUUID() : choice.id,
       path,
       id: crypto.randomUUID(),
       revision: 0,
@@ -442,7 +460,7 @@
       previous = state;
       if (!consentActive()) return;
       try {
-        sessionStorage.setItem(store, JSON.stringify({ ...journey, at: Date.now() }));
+        if (!testPage) sessionStorage.setItem(store, JSON.stringify({ ...journey, at: Date.now() }));
       } catch {}
       data.revision++;
       fetch('https://leoyakubov-analytics.pages.dev/collect', {
