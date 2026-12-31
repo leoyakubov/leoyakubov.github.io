@@ -105,13 +105,13 @@
   <div class="more" hidden>
     <p>If you leave without choosing, I measure page views, broad location, device, browser, referral category, visible time, scrolling and link clicks anonymously. Selecting Reject skips this too. We separately count banner outcomes, including refusals and exits without a choice.</p>
     <p>With permission, browser storage and Google Analytics cookies measure visits, location and clicks. A random ID links repeat visits, including those from job applications. Change your choice anytime.</p>
-    <p>Before analytics starts, Cloudflare checks for automated traffic using a public page path without cookies or query parameters. For detected bots I keep daily counts by page, bot label and verification status, plus the last time seen, for 90 days. These totals contain no IP addresses, browser IDs or full user agents.</p>
+    <p>Before analytics starts, Cloudflare checks for automated traffic using a public page path without cookies or query parameters. For detected bots I keep daily counts by page, bot label and verification status, hourly totals, and the last time seen for 90 days. These totals contain no IP addresses, browser IDs or full user agents.</p>
     <p>I count the banner result with a separate request containing only the outcome, without cookies or the page address. I use anonymous counts to measure page popularity. My legitimate interest is understanding which pages get read. Cloudflare processes the network request, including your IP address, to deliver it. I keep daily page counts and separate site-wide totals for country, continent, device type, browser family, referral category, visible time, scroll depth and link clicks for up to 24 months including recovery. No full URLs, campaign tags or click targets are saved in these totals. No cookies or browser IDs are used for the count. <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noreferrer">Cloudflare privacy</a> · <a href="https://www.cloudflare.com/cloudflare-customer-dpa/" target="_blank" rel="noreferrer">International transfer safeguards</a>. You can object by selecting Reject or complain to the <a href="https://www.aepd.es/" target="_blank" rel="noreferrer">Spanish Data Protection Agency</a>.</p>
     <label><input type="checkbox">Portfolio analytics · Cloudflare D1</label>
-    <p>Stores a random browser ID for up to 180 days. Records page history, active time, scrolling, clicks, device type, operating system family, browser family and major version, window width category, campaign tags and approximate city, region and country. Application codes can link visits to a specific job application. No raw IP address is saved in the activity table.</p>
+    <p>Stores a random browser ID for up to 180 days. Records page history, active time, scrolling, clicks, device type, operating system family, browser family and major version, window width category, primary language code, broad network category (hosting or mobile operator when recognizable), campaign tags and approximate city, region and country. I can privately label known browsers. Application codes can link visits to a specific job application. No raw IP address is saved in the activity table.</p>
     <label><input type="checkbox">Google Analytics</label>
     <p>Google processes device, page, campaign, location and interaction data with its own identifiers. <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noreferrer">Google privacy information</a></p>
-    <p>By default, I review D1 records manually with no fixed deletion date. A shorter policy may remove browser IDs, browser and system details, window categories, cities and regions earlier. Google applies its own retention settings. Your choice lasts 180 days. Withdrawing stops future collection and removes local analytics identifiers. Existing reports and backups are not erased by withdrawal. For access or deletion, contact <a href="mailto:leo.yakubov@gmail.com">Leonid Yakubov</a>.</p>
+    <p>By default, I review D1 records manually with no fixed deletion date. A shorter policy may remove browser IDs, browser, system, language and network details, window categories, cities and regions earlier. Google applies its own retention settings. Your choice lasts 180 days. Withdrawing stops future collection and removes local analytics identifiers. Existing reports and backups are not erased by withdrawal. For access or deletion, contact <a href="mailto:leo.yakubov@gmail.com">Leonid Yakubov</a>.</p>
   </div>
   <div class="options">
     <button type="button">Accept</button>
@@ -176,7 +176,7 @@
     const old = read();
     let choice;
     try {
-      choice = { d1, ga, technology: d1 ? 1 : 0, until: Date.now() + ttl, id: d1 ? old?.id || crypto.randomUUID() : null };
+      choice = { d1, ga, technology: d1 ? 2 : 0, until: Date.now() + ttl, id: d1 ? old?.id || crypto.randomUUID() : null };
       if (old?.until && ((old.d1 && d1) || (old.ga && ga))) choice.until = old.until;
       localStorage.setItem(key, JSON.stringify(choice));
       localStorage.removeItem(preference);
@@ -436,7 +436,7 @@
     const ref = () => {
       try {
         const host = new URL(document.referrer).hostname;
-        if (host === location.hostname) return 'direct';
+        if (host === location.hostname) return 'internal';
         if (host === 'lnkd.in' || host.endsWith('.lnkd.in')) return 'linkedin';
         if (/(^|\.)(bing|duckduckgo)\.com$/.test(host)) return 'search';
         if (/(^|\.)google\.([a-z]{2,3}|co\.[a-z]{2})$/.test(host)) return 'google';
@@ -452,7 +452,7 @@
     try {
       journey = JSON.parse(sessionStorage.getItem(store));
     } catch {}
-    if (!journey || Date.now() - journey.at > 1800000 || readTag('source') || readTag('campaign')) {
+    if (!journey || Date.now() - journey.at > 1800000 || readTag('source') || readTag('medium') || readTag('campaign')) {
       journey = {
         visit: crypto.randomUUID(),
         landing: path,
@@ -474,8 +474,8 @@
     const data = {
       ...journey,
       consent: 1,
-      ...(choice.technology === 1 ? {
-        technology: 1,
+      ...([1, 2].includes(choice.technology) ? {
+        technology: choice.technology,
         viewport: !window.innerWidth ? 'Unknown' : window.innerWidth <= 600 ? 'compact' : window.innerWidth <= 960 ? 'medium' : 'wide',
       } : {}),
       visitor: testPage ? crypto.randomUUID() : choice.id,
