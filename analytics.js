@@ -7,7 +7,9 @@
     landing.searchParams.get('utm_source')?.toLowerCase() === 'stats-check';
   const campaignKeys = ['utm_source', 'utm_medium', 'utm_campaign'];
   const attributed = campaignKeys.every((key) => landing.searchParams.has(key));
-  if (attributed) {
+  const privateTag = /job_[a-z0-9_-]+/i;
+  const application = campaignKeys.some((k) => landing.searchParams.getAll(k).some((v) => privateTag.test(v)));
+  if (attributed || application) {
     const clean = new URL(landing.href);
     for (const key of campaignKeys) clean.searchParams.delete(key);
     try {
@@ -108,10 +110,10 @@
     <p>Before analytics starts, Cloudflare checks for automated traffic using a public page path without cookies or query parameters. For detected bots I keep daily counts by page, bot label and verification status, hourly totals, and the last time seen for 90 days. These totals contain no IP addresses, browser IDs or full user agents.</p>
     <p>I count the banner result with a separate request containing only the outcome, without cookies or the page address. I use anonymous counts to measure page popularity. My legitimate interest is understanding which pages get read. Cloudflare processes the network request, including your IP address, to deliver it. I keep daily page counts and separate site-wide totals for country, continent, device type, browser family, referral category, visible time, scroll depth and link clicks for up to 24 months including recovery. No full URLs, campaign tags or click targets are saved in these totals. No cookies or browser IDs are used for the count. <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noreferrer">Cloudflare privacy</a> · <a href="https://www.cloudflare.com/cloudflare-customer-dpa/" target="_blank" rel="noreferrer">International transfer safeguards</a>. You can object by selecting Reject or complain to the <a href="https://www.aepd.es/" target="_blank" rel="noreferrer">Spanish Data Protection Agency</a>.</p>
     <label><input type="checkbox">Portfolio analytics · Cloudflare D1</label>
-    <p>Stores a random browser ID for up to 180 days. Records page history, active time, scrolling, clicks, device type, operating system family, browser family and major version, window width category, primary language code, broad network category (hosting or mobile operator when recognizable), campaign tags and approximate city, region and country. I can privately label known browsers. Application codes can link visits to a specific job application. No raw IP address is saved in the activity table.</p>
+    <p>Stores a random browser ID for up to 180 days. Records page history, active time, scrolling, click order, button area and timing, device type, operating system family, browser family and major version, window width category, primary language code, broad network category (hosting, AWS, Google or mobile operator when recognizable), campaign tags and approximate city, region and country. I can privately label known browsers. Application codes can link visits to a specific job application. No raw IP address is saved in the activity table.</p>
     <label><input type="checkbox">Google Analytics</label>
-    <p>Google processes device, page, campaign, location and interaction data with its own identifiers. <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noreferrer">Google privacy information</a></p>
-    <p>By default, I review D1 records manually with no fixed deletion date. A shorter policy may remove browser IDs, browser, system, language and network details, window categories, cities and regions earlier. Google applies its own retention settings. Your choice lasts 180 days. Withdrawing stops future collection and removes local analytics identifiers. Existing reports and backups are not erased by withdrawal. For access or deletion, contact <a href="mailto:leo.yakubov@gmail.com">Leonid Yakubov</a>.</p>
+    <p>Application campaigns are grouped as job_application without the application code. Google processes device, page, campaign, location and interaction data with its own identifiers. <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noreferrer">Google privacy information</a></p>
+    <p>By default, I review D1 records manually with no fixed deletion date. A shorter policy may remove click timing and areas, browser IDs, browser, system, language and network details, window categories, cities and regions earlier. Google applies its own retention settings. Your choice lasts 180 days. Withdrawing stops future collection and removes local analytics identifiers. Existing reports and backups are not erased by withdrawal. For access or deletion, contact <a href="mailto:leo.yakubov@gmail.com">Leonid Yakubov</a>.</p>
   </div>
   <div class="options">
     <button type="button">Accept</button>
@@ -176,7 +178,7 @@
     const old = read();
     let choice;
     try {
-      choice = { d1, ga, technology: d1 ? 2 : 0, until: Date.now() + ttl, id: d1 ? old?.id || crypto.randomUUID() : null };
+      choice = { d1, ga, technology: d1 ? 3 : 0, until: Date.now() + ttl, id: d1 ? old?.id || crypto.randomUUID() : null };
       if (old?.until && ((old.d1 && d1) || (old.ga && ga))) choice.until = old.until;
       localStorage.setItem(key, JSON.stringify(choice));
       localStorage.removeItem(preference);
@@ -200,7 +202,7 @@
       return;
     }
     if (started) {
-      if (old?.ga !== ga || old?.d1 !== d1) location.reload();
+      if (old?.ga !== ga || old?.d1 !== d1 || (d1 && old?.technology !== 3)) location.reload();
       return;
     }
     start(choice);
@@ -374,7 +376,9 @@
     addEventListener('pageshow', () => {
       if (!consentActive()) reset();
     });
-    if (choice.ga && !testPage) {
+    // Google can also inspect the document address. If cleanup failed, keep GA off for this page.
+    const gaEnabled = choice.ga && !testPage && !privateTag.test(new URL(location.href).searchParams.toString()) && !privateTag.test(location.hash);
+    if (gaEnabled) {
       window['ga-disable-' + measurementId] = false;
       window.dataLayer = window.dataLayer || [];
       window.gtag = function () {
@@ -382,10 +386,15 @@
       };
       window.gtag('js', new Date());
       const page = new URL(landing.pathname, landing.origin);
-      if (attributed)
+      if (application) {
+        page.searchParams.set('utm_source','application');
+        page.searchParams.set('utm_medium','referral');
+        page.searchParams.set('utm_campaign','job_application');
+      } else if (attributed)
         for (const k of campaignKeys) page.searchParams.set(k, landing.searchParams.get(k));
       window.gtag('config', measurementId, {
         page_location: page.href,
+        ...(privateTag.test(document.referrer || '') ? { page_referrer: landing.origin + '/' } : {}),
         cookie_expires: Math.floor((choice.until - Date.now()) / 1000),
         cookie_update: false,
         allow_google_signals: false,
@@ -406,6 +415,7 @@
       ['www.linkedin.com/in/leonid-yakubov', 'portfolio_linkedin'],
     ]);
     function track(event) {
+      if (event.isTrusted === false) return;
       if (event.type === 'auxclick' && event.button !== 1) return;
       const link = event.target.closest?.('a[href]');
       if (!link) return;
@@ -420,8 +430,8 @@
         action = 'cv_pdf';
       if (action) {
         if (!consentActive()) return;
-        if (choice.ga && !testPage) window.gtag('event', action);
-        record(action);
+        if (gaEnabled) window.gtag('event', action);
+        record(action, link);
       }
     }
     document.addEventListener('click', track, true);
@@ -471,10 +481,14 @@
         campaign: 'control',
         ref: 'direct',
       };
+    const timed = choice.technology === 3;
+    if (timed && !Number.isSafeInteger(journey.entered))
+      journey.entered = Math.round(Date.now() - performance.now());
     const data = {
       ...journey,
+      ...(timed ? { clickMeta: [] } : {}),
       consent: 1,
-      ...([1, 2].includes(choice.technology) ? {
+      ...([1, 2, 3].includes(choice.technology) ? {
         technology: choice.technology,
         viewport: !window.innerWidth ? 'Unknown' : window.innerWidth <= 600 ? 'compact' : window.innerWidth <= 960 ? 'medium' : 'wide',
       } : {}),
@@ -569,8 +583,15 @@
         previous = '';
       });
     }
-    record = (action) => {
-      if (data.clicks.length < 60) data.clicks.push(action);
+    record = (action, link) => {
+      if (data.clicks.length >= 60) return;
+      data.clicks.push(action);
+      if (timed) {
+        const area = ['header,nav', '.hero-band', '#projects,article.project', '#contact', 'footer', 'main']
+          .findIndex(selector => link.closest?.(selector));
+        const at = Date.now();
+        data.clickMeta.push([at, area + 1, Math.max(0, at - journey.entered)]);
+      }
       send();
     };
     for (const type of ['scroll', 'keydown', 'pointerdown', 'pointermove', 'touchstart'])
