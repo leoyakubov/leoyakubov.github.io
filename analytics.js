@@ -21,8 +21,10 @@
   const cookieNames = ['_ga', '_ga_2WJP89C8K0'];
   // The dashboard handoff and the manual exclusion use the same non-identifying flag.
   const skipCookie = '__Host-portfolio-skip';
-  const automated = navigator.webdriver === true ||
-    /headless|webdriver|playwright|puppeteer|selenium|lighthouse|pagespeed insights|speedcurve|debugbear|cloudwatch.?synthetics|webpagetest|pingdom|gtmetrix|calibreapp|bot\b|crawler|spider|preview|facebookexternalhit/i.test(navigator.userAgent || '');
+  const testBrowser = navigator.webdriver === true ||
+    /webdriver|playwright|puppeteer|selenium/i.test(navigator.userAgent || '');
+  const automated = testBrowser ||
+    /headless|lighthouse|pagespeed insights|speedcurve|debugbear|cloudwatch.?synthetics|webpagetest|pingdom|gtmetrix|calibreapp|bot\b|crawler|spider|preview|facebookexternalhit/i.test(navigator.userAgent || '');
   const manualExclusion = location.hash === '#exclude-browser';
   const preferencesPage = manualExclusion || location.hash === '#analytics-preferences';
   function cookieExcluded() {
@@ -103,6 +105,7 @@
   <div class="more" hidden>
     <p>If you leave without choosing, I measure page views, broad location, device, browser, referral category, visible time, scrolling and link clicks anonymously. Selecting Reject skips this too. We separately count banner outcomes, including refusals and exits without a choice.</p>
     <p>With permission, browser storage and Google Analytics cookies measure visits, location and clicks. A random ID links repeat visits, including those from job applications. Change your choice anytime.</p>
+    <p>Before analytics starts, Cloudflare checks for automated traffic using a public page path without cookies or query parameters. For detected bots I keep daily counts by page, bot label and verification status, plus the last time seen, for 90 days. These totals contain no IP addresses, browser IDs or full user agents.</p>
     <p>I count the banner result with a separate request containing only the outcome, without cookies or the page address. I use anonymous counts to measure page popularity. My legitimate interest is understanding which pages get read. Cloudflare processes the network request, including your IP address, to deliver it. I keep daily page counts and separate site-wide totals for country, continent, device type, browser family, referral category, visible time, scroll depth and link clicks for up to 24 months including recovery. No full URLs, campaign tags or click targets are saved in these totals. No cookies or browser IDs are used for the count. <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noreferrer">Cloudflare privacy</a> · <a href="https://www.cloudflare.com/cloudflare-customer-dpa/" target="_blank" rel="noreferrer">International transfer safeguards</a>. You can object by selecting Reject or complain to the <a href="https://www.aepd.es/" target="_blank" rel="noreferrer">Spanish Data Protection Agency</a>.</p>
     <label><input type="checkbox">Portfolio analytics · Cloudflare D1</label>
     <p>Stores a random browser ID for up to 180 days. Records page history, active time, scrolling, clicks, device type, campaign tags and approximate city, region and country. Application codes can link visits to a specific job application. No raw IP address is saved in the activity table.</p>
@@ -219,35 +222,53 @@
   // Backfill exclusions saved before the cookie fallback was added.
   if (initial?.excluded && !cookieExcluded()) setExclusionCookie(true);
   if (manualExclusion || !initial?.ga) clearGoogle();
-  else if (automated || testPage) window['ga-disable-' + measurementId] = true;
+  else window['ga-disable-' + measurementId] = true;
   if (!initial?.d1) {
     try {
       sessionStorage.removeItem('portfolio.visit');
       if (!initial || initial.excluded) localStorage.removeItem(key);
     } catch {}
   }
+  const publicPages = [
+    '/',
+    '/cv/',
+    '/projects/',
+    '/projects/system-notes/',
+    '/projects/lafore/',
+    '/projects/weblink-pilot/',
+    '/projects/two-factor-auth/',
+    '/projects/event-ticketing/',
+  ];
+  const path = landing.pathname.replace(/index\.html$/, '').replace(/\/?$/, '/');
+  // One decision per document. Never trust an error page, redirect or cached response.
+  const eligible = !testBrowser && !preferencesPage && !initial?.excluded &&
+    !navigator.globalPrivacyControl && navigator.doNotTrack !== '1' && publicPages.includes(path);
+  let decision;
+  async function checkTraffic() {
+    try {
+      if (!eligible || read()?.excluded || localStorage.getItem(preference) === '1') return false;
+      const response = await fetch('https://leoyakubov-analytics.pages.dev/traffic-check', {
+        method: 'POST',
+        body: testPage ? 'check' : path,
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
+        cache: 'no-store',
+        redirect: 'error',
+        keepalive: true,
+        signal: AbortSignal.timeout(3500),
+      });
+      return response.status === 200 && await response.text() === 'allow' && !automated;
+    } catch {
+      return false;
+    }
+  }
+  const allowed = () => decision ??= checkTraffic();
   let recordOutcome = () => {};
   // Wait until exit so an explicit refusal or a detailed view wins, even after a long read.
   // No full URL, campaign tags or link destinations in the exit payload.
-  if (
-    !automated &&
-    !testPage &&
-    !initial &&
-    !preferencesPage &&
-    !navigator.globalPrivacyControl &&
-    navigator.doNotTrack !== '1'
-  ) {
-    const publicPages = [
-      '/',
-      '/cv/',
-      '/projects/',
-      '/projects/system-notes/',
-      '/projects/lafore/',
-      '/projects/weblink-pilot/',
-      '/projects/two-factor-auth/',
-      '/projects/event-ticketing/',
-    ];
-    const path = landing.pathname.replace(/index\.html$/, '').replace(/\/?$/, '/');
+  if (eligible && !testPage && !initial) {
+    // Start early so the exit counters can use the same decision as consented tracking.
+    void allowed();
     let sent = false;
     let visibleSince = document.hidden ? null : Date.now(),
       elapsed = 0,
@@ -255,11 +276,12 @@
       clicks = 0;
     let shown = !document.hidden;
     let counted = false;
-    recordOutcome = (outcome) => {
-      if (!shown || counted || !publicPages.includes(path) || navigator.webdriver) return;
+    recordOutcome = async (outcome) => {
+      if (!shown || counted) return;
       counted = true;
       try {
         if (read() || localStorage.getItem(preference)==='1' || localStorage.getItem(key)) return;
+        if (!await allowed() || read()?.excluded) return;
         fetch('https://leoyakubov-analytics.pages.dev/banner', {
           method:'POST', body:outcome, credentials:'omit', referrerPolicy:'no-referrer',
           keepalive:true, redirect:'error'
@@ -311,8 +333,8 @@
     addEventListener('scroll', scrollDepth, { passive: true });
     document.addEventListener('click', linkClick, true);
     document.addEventListener('auxclick', linkClick, true);
-    addEventListener('pagehide', () => {
-      if (sent || answered || started || !publicPages.includes(path) || read()) return;
+    addEventListener('pagehide', async () => {
+      if (sent || answered || started || read()) return;
       try {
         if (localStorage.getItem(preference) === '1' || localStorage.getItem(key)) return;
       } catch {
@@ -323,6 +345,7 @@
       scrollDepth();
       sent = true;
       const seconds = Math.min(1800, 5 * Math.round(elapsed / 5000));
+      if (!await allowed() || read() || answered || started) return;
       fetch('https://leoyakubov-analytics.pages.dev/anonymous', {
         method: 'POST',
         body: ['v2', path, referral(), seconds, depth, clicks].join('|'),
@@ -335,13 +358,15 @@
   }
   if (preferencesPage || !initial) show(preferencesPage);
   else start(initial);
-  function start(choice) {
-    if (automated || started || (!choice.d1 && !choice.ga)) return;
-    started = true;
+  async function start(choice) {
+    if (started || (!choice.d1 && (!choice.ga || testPage))) return;
+    if (!await allowed() || started) return;
     const consentActive = () => {
       const v = read();
       return v && v.d1 === choice.d1 && v.ga === choice.ga && v.id === choice.id;
     };
+    if (!consentActive()) return;
+    started = true;
     const expire = () => {
       if (!consentActive()) return reset();
       setTimeout(expire, Math.min(86400000, Math.max(1, read().until - Date.now())));
@@ -404,7 +429,6 @@
     document.addEventListener('auxclick', track, true);
     let record = () => {};
     if (!choice.d1 || !window.crypto?.randomUUID || !window.IntersectionObserver) return;
-    const path = location.pathname.replace(/index\.html$/, '').replace(/\/?$/, '/');
     const params = landing.searchParams;
     const readTag = (key) => {
       const v = (params.get('utm_' + key) || '').toLowerCase();
