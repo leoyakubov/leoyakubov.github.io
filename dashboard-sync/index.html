@@ -22,10 +22,16 @@
         method:'POST',body:code,credentials:'omit',redirect:'error',signal:AbortSignal.timeout(6000)
       });
       if(response.status===204){
-        localStorage.setItem('portfolio.skip','1');
-        if(localStorage.getItem('portfolio.skip')==='1')result='done';
-        localStorage.removeItem?.('portfolio.analytics.v1');
-        sessionStorage.removeItem('portfolio.visit');
+        try {
+          localStorage.setItem('portfolio.skip','1');
+          if(localStorage.getItem('portfolio.skip')==='1')result='done';
+          localStorage.removeItem('portfolio.analytics.v1');
+        } catch {}
+        try {
+          document.cookie='__Host-portfolio-skip=1;Path=/;Secure;SameSite=Lax;Max-Age=31536000';
+          if(document.cookie.split(/;\s*/).includes('__Host-portfolio-skip=1'))result='done';
+        } catch {}
+        try { sessionStorage.removeItem('portfolio.visit'); } catch {}
         for(const name of ['_ga','_ga_2WJP89C8K0']){
           for(const domain of ['', ';Domain=leoyakubov.github.io']){
             document.cookie=name+'=;Max-Age=0;Path=/;Secure;SameSite=Lax'+domain;

@@ -19,10 +19,37 @@
   const ttl = 180 * 86400000;
   const measurementId = 'G-2WJP89C8K0';
   const cookieNames = ['_ga', '_ga_2WJP89C8K0'];
-  const preferencesPage = location.hash === '#analytics-preferences';
+  // The dashboard handoff and the manual exclusion use the same non-identifying flag.
+  const skipCookie = '__Host-portfolio-skip';
+  const automated = navigator.webdriver === true ||
+    /headless|webdriver|playwright|puppeteer|selenium|lighthouse|pagespeed insights|speedcurve|debugbear|cloudwatch.?synthetics|webpagetest|pingdom|gtmetrix|calibreapp|bot\b|crawler|spider|preview|facebookexternalhit/i.test(navigator.userAgent || '');
+  const manualExclusion = location.hash === '#exclude-browser';
+  const preferencesPage = manualExclusion || location.hash === '#analytics-preferences';
+  function cookieExcluded() {
+    try {
+      return (document.cookie || '').split(/;\s*/).includes(skipCookie + '=1');
+    } catch {
+      return false;
+    }
+  }
+  function setExclusionCookie(skip) {
+    try {
+      document.cookie = skipCookie + '=' + (skip ? '1' : '') +
+        ';Path=/;Secure;SameSite=Lax;Max-Age=' + (skip ? 31536000 : 0);
+    } catch {}
+  }
+  if (manualExclusion) {
+    setExclusionCookie(true);
+    try {
+      localStorage.setItem(preference, '1');
+      localStorage.removeItem(key);
+    } catch {}
+    history.replaceState(null, '', location.pathname + '#analytics-preferences');
+  }
   let started = false;
   let answered = false;
   function read() {
+    if (cookieExcluded()) return { excluded: true };
     try {
       if (localStorage.getItem(preference) === '1') return { excluded: true };
       const choice = JSON.parse(localStorage.getItem(key));
@@ -133,6 +160,11 @@
     }
   });
   addEventListener('hashchange', () => {
+    if (location.hash === '#exclude-browser') {
+      setExclusionCookie(true);
+      clearGoogle();
+      return location.reload();
+    }
     if (location.hash === '#analytics-preferences') show(true);
   });
   function save(d1, ga) {
@@ -145,7 +177,8 @@
       if (old?.until && ((old.d1 && d1) || (old.ga && ga))) choice.until = old.until;
       localStorage.setItem(key, JSON.stringify(choice));
       localStorage.removeItem(preference);
-      if (!read()) throw Error();
+      setExclusionCookie(false);
+      if (!read()?.until) throw Error();
     } catch {
       state.hidden = false;
       state.textContent = 'Browser storage is unavailable. Analytics stays off.';
@@ -183,7 +216,10 @@
     if (!event.key || [key, preference].includes(event.key)) reset();
   });
   const initial = read();
-  if (!initial?.ga) clearGoogle();
+  // Backfill exclusions saved before the cookie fallback was added.
+  if (initial?.excluded && !cookieExcluded()) setExclusionCookie(true);
+  if (manualExclusion || !initial?.ga) clearGoogle();
+  else if (automated || testPage) window['ga-disable-' + measurementId] = true;
   if (!initial?.d1) {
     try {
       sessionStorage.removeItem('portfolio.visit');
@@ -194,6 +230,7 @@
   // Wait until exit so an explicit refusal or a detailed view wins, even after a long read.
   // No full URL, campaign tags or link destinations in the exit payload.
   if (
+    !automated &&
     !testPage &&
     !initial &&
     !preferencesPage &&
@@ -299,7 +336,7 @@
   if (preferencesPage || !initial) show(preferencesPage);
   else start(initial);
   function start(choice) {
-    if (started || (!choice.d1 && !choice.ga)) return;
+    if (automated || started || (!choice.d1 && !choice.ga)) return;
     started = true;
     const consentActive = () => {
       const v = read();
@@ -421,7 +458,7 @@
       sections: {},
       seconds: 0,
       depth: 0,
-      automated: navigator.webdriver === true,
+      automated,
     };
     let last = performance.now(),
       interaction = last,
