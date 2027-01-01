@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ThreadLab — Java Concurrency Lab | Leonid Yakubov</title>
-<meta name="description" content="Explore Java concurrency with interactive lessons and a live JVM playground comparing sequential and fixed-pool execution.">
+<title>ThreadLab — Interactive Java Concurrency Course | Leonid Yakubov</title>
+<meta name="description" content="Learn Java concurrency by running a batch of files through a worker pool. Try it with images today. Planned labs explore how short jobs fare when larger files share the queue.">
 <link rel="canonical" href="https://leoyakubov.github.io/projects/thread-lab/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Leonid Yakubov">
-<meta property="og:title" content="ThreadLab — Java Concurrency Lab | Leonid Yakubov">
-<meta property="og:description" content="Explore Java concurrency with interactive lessons and a live JVM playground comparing sequential and fixed-pool execution.">
+<meta property="og:title" content="ThreadLab — Interactive Java Concurrency Course | Leonid Yakubov">
+<meta property="og:description" content="Learn Java concurrency by running a batch of files through a worker pool. Try it with images today. Planned labs explore how short jobs fare when larger files share the queue.">
 <meta property="og:url" content="https://leoyakubov.github.io/projects/thread-lab/">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="stylesheet" href="/styles.css">
@@ -33,10 +33,10 @@
   <header class="case-hero">
     <a class="text-link" href="/projects/">← Back to projects</a>
     <h1>ThreadLab</h1>
-    <p>How much faster can a batch finish when several tasks wait at the same time? ThreadLab pairs a browser simulation with a repeatable experiment on the JVM.</p>
+    <p>ThreadLab uses batch file processing to teach Java concurrency. How much sooner can a batch finish with more workers? How long does a small job wait when every worker is busy with a large file?</p>
     <ul class="case-tags" aria-label="Project technologies">
       <li class="tag">Java 25</li>
-      <li class="tag">Maven</li>
+      <li class="tag">Spring Boot</li>
       <li class="tag">Vue 3</li>
       <li class="tag">TypeScript</li>
     </ul>
@@ -47,18 +47,18 @@
   </header>
   <section class="case-section">
     <h2>Overview</h2>
-    <h3>Predict the result</h3>
-    <p>Start with 20 tasks that each wait 200 milliseconds. One worker spends about four seconds waiting. With four workers, those waits can overlap in five waves. The browser playground lets you change the worker count and see how the predicted timeline changes.</p>
+    <p>Choose a batch of JPEG or PNG images, or start with generated data. Run it sequentially and then with a fixed pool of workers. Change one setting at a time to see when additional workers help with simulated I/O waits and when they compete for CPU time.</p>
+    <p><a class="text-link" href="https://thread-lab.pages.dev/#/project">Explore the batch processing project →</a></p>
   </section>
   <section class="case-section" id="architecture">
     <h2>Architecture</h2>
-    <h3>Measure it on the JVM</h3>
-    <p>The playground uses a Spring Boot API to run the same Java execution strategies as the local CLI: sequential execution and a fixed pool of platform threads. It reports elapsed time and throughput, and checks that both runs produce identical results. Run it locally to compare the timings with your prediction.</p>
+    <p>The Vue playground sends the workload to a Spring Boot API, which starts a separate JVM for each experiment. The runner checks that both strategies produce identical digests for every input. It streams timing events back through the API so you can inspect individual tasks on a worker timeline.</p>
     <p><a class="text-link" href="https://github.com/leoyakubov/thread-lab#quick-start">Run the experiment locally →</a></p>
   </section>
   <section class="case-section">
     <h2>Course and roadmap</h2>
-    <p>The first five lessons cover threads, memory, scheduling and the difference between CPU-bound and I/O-bound work. Virtual threads and a media processing pipeline are planned extensions.</p>
+    <p>The lessons progress from threads and scheduling to coordination with monitors and the Java Memory Model. Live JVM traces let you follow a worker through its thread states or observe how a producer and consumer share a bounded queue.</p>
+    <p>Planned labs mix short tasks, such as reading JSON, with longer ones, such as processing video. Using the same files and worker count, learners will compare a single FIFO queue with separate worker pools and measure how long each file type waits.</p>
   </section>
 </main>
 <footer class="site-footer shell">
