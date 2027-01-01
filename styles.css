@@ -329,6 +329,12 @@ a:focus-visible {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+.project-case-link {
+  display: inline-block;
+  margin-bottom: 18px;
+  font-size: 18px;
+  font-weight: 650;
+}
 .project-stack {
   color: var(--color-accent);
   font-size: 12px;

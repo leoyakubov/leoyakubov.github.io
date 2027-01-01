@@ -42,15 +42,13 @@
     </ul>
   </header>
   <section class="case-section">
-    <h2>Project Overview</h2>
+    <h2>Overview</h2>
     <p>StagePass is a portfolio project exploring how live-event ticketing works across event discovery, seat reservations, payments, and check-in.</p>
-  </section>
-  <section class="case-section">
-    <h2>The Challenge</h2>
+    <h3>The challenge</h3>
     <p>Multiple buyers can try to reserve the same seat. An abandoned checkout also needs to release its reservation so another buyer can use it.</p>
   </section>
   <section class="case-section">
-    <h2>The Solution</h2>
+    <h2>Design decisions</h2>
     <ul>
       <li>Model a time-limited reservation before checkout. The MVP blueprint uses a ten-minute hold.</li>
       <li>Keep inventory and check-in in the reservation service for the first milestone. Separate event catalog and payment responsibilities.</li>
@@ -58,7 +56,7 @@
     </ul>
   </section>
   <section class="case-section" id="architecture">
-    <h2>Technical Implementation</h2>
+    <h2>Architecture</h2>
     <div class="case-components">
       <div class="panel bg-panel"><h3>API gateway</h3><p>Planned public entry point that routes requests to backend services.</p></div>
       <div class="panel bg-panel"><h3>Event service</h3><p>Planned owner of event and venue data.</p></div>
@@ -68,9 +66,6 @@
   <section class="case-section">
     <h2>Current Status</h2>
     <p>The project is in development. The first milestone is a complete flow from browsing an event through reservation, mock payment, QR ticket generation, and check-in.</p>
-    <div class="flex flex-wrap gap-3 case-actions">
-      <a class="button secondary" href="/projects/">← Back to projects</a>
-    </div>
   </section>
 </main>
 <footer class="site-footer shell">

@@ -42,17 +42,19 @@
       <li class="tag">MongoDB</li>
       <li class="tag">TOTP</li>
     </ul>
+    <div class="flex flex-wrap gap-3 case-actions">
+      <a class="button" href="https://two-factor-authentication-demo-frontend.onrender.com/">Try the live demo</a>
+      <a class="button secondary" href="https://github.com/leoyakubov/2-factor-authentication-demo">View on GitHub</a>
+    </div>
   </header>
   <section class="case-section">
-    <h2>Project Overview</h2>
+    <h2>Overview</h2>
     <p>This demo takes users through the full browser-based two-factor flow. They can register, enroll an authenticator app, and sign in with a time-based code or a one-time recovery code.</p>
-  </section>
-  <section class="case-section">
-    <h2>The Challenge</h2>
+    <h3>The challenge</h3>
     <p>A password check alone must not create a signed-in session when two-factor authentication is enabled. The app also needs to handle recovery codes and protect state-changing browser requests.</p>
   </section>
   <section class="case-section">
-    <h2>The Solution</h2>
+    <h2>Design decisions</h2>
     <ul>
       <li>Separate password verification from the second-factor challenge. Issue a session only after all required checks pass.</li>
       <li>Keep the session JWT in an HttpOnly cookie and require CSRF tokens for state-changing requests.</li>
@@ -60,7 +62,7 @@
     </ul>
   </section>
   <section class="case-section" id="architecture">
-    <h2>Technical Implementation</h2>
+    <h2>Architecture</h2>
     <div class="case-components">
       <div class="panel bg-panel"><h3>Frontend</h3><p>React screens for signup, QR enrollment, sign-in, and second-factor verification.</p></div>
       <div class="panel bg-panel"><h3>Backend</h3><p>Spring Boot and Spring Security handle credentials, TOTP, recovery codes, and session issuance.</p></div>
@@ -70,11 +72,6 @@
   <section class="case-section">
     <h2>Results &amp; Trade-offs</h2>
     <p>The live demo covers both authenticator and recovery-code sign-in. The demo uses in-memory rate limiting and embedded MongoDB. A multi-instance deployment would need shared rate limits and a separate database.</p>
-    <div class="flex flex-wrap gap-3 case-actions">
-      <a class="button" href="https://two-factor-authentication-demo-frontend.onrender.com/">Try the live demo</a>
-      <a class="button secondary" href="https://github.com/leoyakubov/2-factor-authentication-demo">View on GitHub</a>
-      <a class="button secondary" href="/projects/">← Back to projects</a>
-    </div>
   </section>
 </main>
 <footer class="site-footer shell">

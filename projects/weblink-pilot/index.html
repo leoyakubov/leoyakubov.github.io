@@ -42,17 +42,19 @@
       <li class="tag">Redis</li>
       <li class="tag">Docker</li>
     </ul>
+    <div class="flex flex-wrap gap-3 case-actions">
+      <a class="button" href="https://weblink-pilot.netlify.app/">Try the live demo</a>
+      <a class="button secondary" href="https://github.com/leoyakubov/weblink-pilot">View on GitHub</a>
+    </div>
   </header>
   <section class="case-section">
-    <h2>Project Overview</h2>
+    <h2>Overview</h2>
     <p>WeblinkPilot lets users create and manage short links and see how those links are used. I built it to explore how a small backend can keep clear module boundaries while still deploying as one service.</p>
-  </section>
-  <section class="case-section">
-    <h2>The Challenge</h2>
+    <h3>The challenge</h3>
     <p>Redirects are on the critical path. I wanted repeat visits to avoid unnecessary database lookups while keeping recorded clicks and totals consistent.</p>
   </section>
   <section class="case-section">
-    <h2>The Solution</h2>
+    <h2>Design decisions</h2>
     <ul>
       <li>Keep link management, redirects, and analytics in separate modules of one Spring Boot application. Spring Modulith and ArchUnit check the module boundaries.</li>
       <li>Use Redis for frequently accessed short codes and PostgreSQL as the durable source of truth.</li>
@@ -60,7 +62,7 @@
     </ul>
   </section>
   <section class="case-section" id="architecture">
-    <h2>Technical Implementation</h2>
+    <h2>Architecture</h2>
     <div class="case-components">
       <div class="panel bg-panel"><h3>Frontend</h3><p>Vue interface for creating and managing links and viewing click analytics.</p></div>
       <div class="panel bg-panel"><h3>Backend</h3><p>Spring Boot with modules for managing links, resolving redirects, and recording clicks.</p></div>
@@ -70,11 +72,6 @@
   <section class="case-section">
     <h2>Results &amp; Trade-offs</h2>
     <p>The live demo lets you create a short link, follow it, and inspect the analytics. Keeping the backend in one deployable service simplifies operations. Internal Spring events cover background work at this scale, while broker-backed messaging remains a possible next step.</p>
-    <div class="flex flex-wrap gap-3 case-actions">
-      <a class="button" href="https://weblink-pilot.netlify.app/">Try the live demo</a>
-      <a class="button secondary" href="https://github.com/leoyakubov/weblink-pilot">View on GitHub</a>
-      <a class="button secondary" href="/projects/">← Back to projects</a>
-    </div>
   </section>
 </main>
 <footer class="site-footer shell">
