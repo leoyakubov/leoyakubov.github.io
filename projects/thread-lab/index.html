@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ThreadLab — Java Concurrency Lab | Leonid Yakubov</title>
-<meta name="description" content="Explore Java concurrency with five interactive lessons, a browser simulation and a command-line experiment comparing sequential and fixed-pool execution.">
+<meta name="description" content="Explore Java concurrency with interactive lessons and a live JVM playground comparing sequential and fixed-pool execution.">
 <link rel="canonical" href="https://leoyakubov.github.io/projects/thread-lab/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Leonid Yakubov">
 <meta property="og:title" content="ThreadLab — Java Concurrency Lab | Leonid Yakubov">
-<meta property="og:description" content="Explore Java concurrency with five interactive lessons, a browser simulation and a command-line experiment comparing sequential and fixed-pool execution.">
+<meta property="og:description" content="Explore Java concurrency with interactive lessons and a live JVM playground comparing sequential and fixed-pool execution.">
 <meta property="og:url" content="https://leoyakubov.github.io/projects/thread-lab/">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="stylesheet" href="/styles.css">
@@ -40,7 +40,10 @@
       <li class="tag">Vue 3</li>
       <li class="tag">TypeScript</li>
     </ul>
-    <div class="case-actions"><a class="button" href="https://github.com/leoyakubov/thread-lab">View on GitHub</a></div>
+    <div class="flex flex-wrap gap-3 case-actions">
+      <a class="button" href="https://thread-lab.pages.dev/#/playground">Try the live demo</a>
+      <a class="button secondary" href="https://github.com/leoyakubov/thread-lab">View on GitHub</a>
+    </div>
   </header>
   <section class="case-section">
     <h2>Predict the result</h2>
@@ -48,7 +51,7 @@
   </section>
   <section class="case-section">
     <h2>Measure it on the JVM</h2>
-    <p>The Java CLI runs the same batch twice, first sequentially and then on a fixed pool of platform threads. It reports elapsed time and throughput, and checks that both runs produce identical results. Run it locally to compare the timings with your prediction.</p>
+    <p>The playground uses a Spring Boot API to run the same Java execution strategies as the local CLI: sequential execution and a fixed pool of platform threads. It reports elapsed time and throughput, and checks that both runs produce identical results. Run it locally to compare the timings with your prediction.</p>
     <p><a class="text-link" href="https://github.com/leoyakubov/thread-lab#quick-start">Run the experiment locally →</a></p>
   </section>
   <section class="case-section">
