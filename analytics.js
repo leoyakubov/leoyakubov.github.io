@@ -79,32 +79,47 @@
       }
     }
   }
-  const panel = document.createElement('aside');
-  panel.setAttribute('aria-label', 'Analytics preferences');
+  const panel = document.createElement('dialog');
+  panel.setAttribute('aria-labelledby', 'pa-title');
+  panel.setAttribute('aria-describedby', 'pa-description');
   panel.id = 'pa-choice';
   panel.innerHTML = `<style>
-  #pa-choice{position:fixed;inset:auto 16px 16px auto;z-index:2147483646;box-sizing:border-box;width:min(440px,calc(100% - 32px));background:#fffdf6;color:#163e32;border:1px solid #d8decf;border-radius:20px;box-shadow:0 8px 40px #122d2630;padding:20px;font:14px/1.45 system-ui;text-align:left;max-height:80vh;max-height:80dvh;overflow:auto}
-  #pa-choice button[hidden],#pa-choice[hidden],#pa-choice .more[hidden]{display:none}
-  #pa-choice strong{font:600 22px Georgia,serif;color:#163e32}
-  #pa-choice p{color:inherit;font:inherit;margin:8px 0}
-  #pa-choice label{display:flex;align-items:center;gap:9px;margin:14px 0 6px;font-weight:600}
+  html:has(#pa-choice[open]),body:has(#pa-choice[open]){overflow:hidden;overscroll-behavior:none}
+  #pa-choice::backdrop{background:rgb(10 25 19 / 48%)}
+  #pa-choice{position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(448px,calc(100% - 32px));background:#fffdf6;color:#163e32;border:1px solid #d8decf;border-radius:20px;box-shadow:0 14px 60px #122d2640;padding:clamp(18px,5vw,28px);font:14px/1.45 system-ui;text-align:left;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere}
+  #pa-choice [hidden],#pa-choice[hidden]{display:none}
+  #pa-title{display:block;font:600 25px/1.25 Georgia,serif;color:#163e32;outline:none}
+  #pa-choice p{color:inherit;font:inherit;margin:10px 0}
+  #pa-choice #pa-description{line-height:1.55}
+  #pa-choice label{display:flex;align-items:center;gap:9px;margin:14px 0 6px;font-weight:600;cursor:pointer}
   #pa-choice input{width:19px;height:19px;accent-color:#163e32}
   #pa-choice a{color:#164d40;text-decoration:underline}
-  #pa-choice .options{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
-  #pa-choice button{display:inline-flex;justify-content:center;align-items:center;cursor:pointer;border-radius:12px;min-height:44px;padding:8px 10px;font:600 14px system-ui;background:#163e32;color:white;border:1px solid #163e32;flex:1 1 auto}
+  #pa-choice .options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:20px}
+  #pa-choice button,#pa-choice summary{display:flex;justify-content:center;align-items:center;cursor:pointer;border-radius:12px;min-height:44px;padding:8px 6px;font:600 14px system-ui;background:#163e32;color:white;border:1px solid #163e32}
+  #pa-choice button:hover{background:#245b48}
   #pa-choice button.secondary{color:#163e32;background:#f3f6ef;border-color:#859c90}
   #pa-choice button.secondary:hover{background:#e4ede1}
-  #pa-choice button:focus-visible{outline:3px solid #986017;outline-offset:2px}
-  #pa-choice .options button:last-child{flex-basis:100%}
+  #pa-choice :focus-visible:not(#pa-title){outline:3px solid #986017;outline-offset:2px}
+  #pa-choice details{margin-top:6px;border:0}
+  #pa-choice summary{gap:10px;list-style:none;color:inherit;background:none;border:0}
+  #pa-choice summary::-webkit-details-marker{display:none}
+  #pa-choice summary::after{content:'';width:8px;height:8px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
+  #pa-choice details[open] summary::after{transform:translateY(2px) rotate(225deg)}
+  #pa-choice details button{width:100%}
+  #pa-choice .close{position:absolute;right:12px;top:12px;width:44px;font-size:22px;background:none;color:inherit;border:none}
   #pa-settings{font:inherit;cursor:pointer;background:none;color:inherit;text-decoration:underline;text-underline-offset:3px;border:0;padding:4px}
-  @media(max-width:420px){#pa-choice .options{gap:4px}#pa-choice button{padding-inline:4px;font-size:13px}}
-  @media(max-width:355px){#pa-choice .options{flex-direction:column}}
-  @media print{#pa-choice,#pa-settings{display:none!important}}
+  @media(max-width:340px){#pa-choice .options{grid-template-columns:1fr}}
+  @media print{#pa-choice,#pa-settings,#pa-choice::backdrop{display:none!important}}
   </style>
-  <strong><span aria-hidden="true">🍪</span> Cookies</strong>
-  <p>We use cookies to understand how visitors use this site and to make it better. You can accept them or customize your preferences.</p>
+  <strong id="pa-title" tabindex="-1" autofocus><span aria-hidden="true">🍪</span> Cookies</strong>
+  <p id="pa-description">We use cookies to understand how visitors use this site and improve it. You can accept, reject or customize your preferences.</p>
   <p id="pa-state" hidden></p>
-  <div class="more" hidden>
+  <div class="options">
+    <button type="button">Accept</button>
+    <button type="button" class="secondary">Reject</button>
+  </div>
+  <details>
+    <summary>Customize</summary>
     <p>If you leave without choosing, I measure page views, broad location, device, browser, referral category, visible time, scrolling and link clicks anonymously. Selecting Reject skips this too. We separately count banner outcomes, including refusals and exits without a choice.</p>
     <p>With permission, browser storage and Google Analytics cookies measure visits, location and clicks. A random ID links repeat visits, including those from job applications. Change your choice anytime.</p>
     <p>Before analytics starts, Cloudflare checks for automated traffic using a public page path without cookies or query parameters. For detected bots I keep daily counts by page, bot label and verification status, hourly totals, and the last time seen for 90 days. These totals contain no IP addresses, browser IDs or full user agents.</p>
@@ -114,18 +129,14 @@
     <label><input type="checkbox">Google Analytics</label>
     <p>Application campaigns are grouped as job_application without the application code. Google processes device, page, campaign, location and interaction data with its own identifiers. <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noreferrer">Google privacy information</a></p>
     <p>By default, I review D1 records manually with no fixed deletion date. A shorter policy may remove click timing and areas, browser IDs, browser, system, language and network details, window categories, cities and regions earlier. Google applies its own retention settings. Your choice lasts 180 days. Withdrawing stops future collection and removes local analytics identifiers. Existing reports and backups are not erased by withdrawal. For access or deletion, contact <a href="mailto:leo.yakubov@gmail.com">Leonid Yakubov</a>.</p>
-  </div>
-  <div class="options">
-    <button type="button">Accept</button>
-    <button type="button" class="secondary">Customize</button>
-    <button type="button" class="secondary">Reject</button>
-    <button type="button" class="secondary" hidden>Close</button>
-  </div>`;
+    <button type="button" class="secondary">Save choices</button>
+  </details>
+  <button type="button" class="close" aria-label="Close without changes" hidden>×</button>`;
   panel.hidden = true;
   document.body.append(panel);
-  const [accept, customize, reject, close] = panel.querySelectorAll('button');
+  const [accept, reject, saveChoices, close] = panel.querySelectorAll('button');
   const [own, google] = panel.querySelectorAll('input');
-  const more = panel.querySelector('.more');
+  const more = panel.querySelector('details');
   const state = panel.querySelector('#pa-state');
   const settings = document.createElement('button');
   settings.id = 'pa-settings';
@@ -137,8 +148,8 @@
   function show(expanded) {
     const current = read();
     panel.hidden = false;
-    more.hidden = !expanded;
-    close.hidden = !expanded;
+    more.open = expanded;
+    close.hidden = !current;
     own.checked = !!current?.d1;
     google.checked = !!current?.ga;
     state.hidden = !expanded;
@@ -147,23 +158,22 @@
       : current?.d1 || current?.ga
         ? 'Analytics enabled for your selection.'
         : 'Detailed analytics is off.';
-    customize.textContent = expanded ? 'Save choices' : 'Customize';
-    if (expanded) {
-      panel.scrollTop = 0;
-      own.focus({ preventScroll: true });
-    }
+    if (!panel.open) panel.showModal();
+    panel.scrollTop = 0;
+    if (expanded) panel.querySelector('summary').focus({ preventScroll: true });
+  }
+  function dismiss() {
+    panel.close();
+    panel.hidden = true;
   }
   settings.onclick = () => show(true);
   close.onclick = () => {
-    panel.hidden = true;
-    settings.focus();
+    if (!close.hidden) dismiss();
   };
-  addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !panel.hidden) {
-      panel.hidden = true;
-      settings.focus();
-    }
-  });
+  panel.oncancel = (event) => {
+    event.preventDefault();
+    if (!close.hidden) dismiss();
+  };
   addEventListener('hashchange', () => {
     if (location.hash === '#exclude-browser') {
       setExclusionCookie(true);
@@ -187,10 +197,10 @@
     } catch {
       state.hidden = false;
       state.textContent = 'Browser storage is unavailable. Analytics stays off.';
-      if (!d1 && !ga) panel.hidden = true;
+      if (!d1 && !ga) dismiss();
       return;
     }
-    panel.hidden = true;
+    dismiss();
     if (!ga) clearGoogle();
     if (!d1 || !old?.d1) {
       try {
@@ -209,7 +219,7 @@
   }
   accept.onclick = () => save(true, true);
   reject.onclick = () => save(false, false);
-  customize.onclick = () => (more.hidden ? show(true) : save(own.checked, google.checked));
+  saveChoices.onclick = () => save(own.checked, google.checked);
   function reset() {
     if (!read()?.ga) clearGoogle();
     try {
